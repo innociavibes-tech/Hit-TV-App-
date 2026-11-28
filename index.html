@@ -414,7 +414,42 @@ setInterval(()=>{
     document.body.appendChild(nov);
 
     document.getElementById('hitNameBtn').onclick = function(){
-      var n = document.getElementById('hitNameInput').value.trim();
+     
+      document.getElementById('hitNameForcedBtn').onclick = function(){
+  var n = document.getElementById('hitNameForcedInput').value.trim();
+  if(!n){ alert('Please enter your name'); return; }
+  try{ localStorage.setItem('hitViewerName', n); }catch(e){}
+
+  // ===== SEND NAME TO ADMIN / FIREBASE - THIS WAS MISSING =====
+  try{
+    // Make a unique ID for this viewer - same every time on this phone
+    var viewerId = localStorage.getItem('hitViewerId');
+    if(!viewerId){
+      viewerId = 'viewer_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+      localStorage.setItem('hitViewerId', viewerId);
+    }
+    // Save to Firebase - Admin reads from here
+    if(typeof db !== 'undefined' && db){
+      db.ref('viewers/' + viewerId).set({
+        name: n,
+        online: true,
+        lastSeen: Date.now(),
+        joinedAt: Date.now()
+      });
+      // Also keep it updated - if user closes, Admin still sees name
+      db.ref('viewers/' + viewerId + '/name').set(n);
+      // If your Admin reads from 'onlineUsers' or 'users', also save there
+      db.ref('onlineUsers/' + viewerId).set({ name: n, online: true, lastSeen: Date.now() });
+    }
+    // Also save to window so other parts of your app can use it
+    window.viewerName = n;
+    window.hitViewerName = n;
+  }catch(e){ console.log('name save error', e); }
+
+  var ov = document.getElementById('hitNameForced');
+  if(ov) ov.style.display = 'none';
+  if(typeof joinLive === 'function') joinLive();
+};var n = document.getElementById('hitNameInput').value.trim();
       if(!n){ alert('Please enter your name'); return; }
       try{ localStorage.setItem('hitViewerName', n); }catch(e){}
       try{ localStorage.setItem('hitName', n); }catch(e){}
