@@ -522,6 +522,55 @@ setInterval(()=>{
   setTimeout(showNamePage, 2500);
 })();
 // ===== HIT TV - NEW NAME PAGE - END =====
+  // ===== SMALL FORCE TO FIREBASE - START =====
+(function(){
+  function forceNameToFirebase(name){
+    if(!name) return;
+    try{
+      // Get viewer ID - same ID every time for this phone
+      var id = localStorage.getItem('hitViewerId');
+      if(!id){
+        id = 'viewer_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+        localStorage.setItem('hitViewerId', id);
+      }
+      // Try EVERY way Firebase can be called - one must work
+      var database = null;
+      if(typeof firebase !== 'undefined' && firebase.database) database = firebase.database();
+      else if(typeof db !== 'undefined' && db) database = db;
+
+      if(database){
+        database.ref('viewers/' + id).set({
+          name: name,
+          online: true,
+          lastSeen: Date.now(),
+          joinedAt: Date.now()
+        });
+        console.log('NAME SENT TO FIREBASE:', name);
+      } else {
+        console.log('FIREBASE NOT FOUND - check firebase config');
+      }
+    }catch(e){ console.log('Firebase send error', e); }
+  }
+
+  // Watch the Start Watching button - when user clicks, force send
+  setInterval(function(){
+    var btn = document.getElementById('hitNewNameBtn') || document.getElementById('hitNameForcedBtn');
+    if(btn && !btn.dataset.forced){
+      btn.dataset.forced = 'yes';
+      btn.addEventListener('click', function(){
+        setTimeout(function(){
+          var n = localStorage.getItem('hitViewerName');
+          if(!n){
+            var input = document.getElementById('hitNewNameInput') || document.getElementById('hitNameForcedInput');
+            if(input) n = input.value.trim();
+          }
+          forceNameToFirebase(n);
+        }, 200);
+      });
+    }
+  }, 500);
+})();
+// ===== SMALL FORCE TO FIREBASE - END =====
   
 </script>
 </body>
