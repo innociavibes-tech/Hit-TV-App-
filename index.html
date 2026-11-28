@@ -43,7 +43,7 @@ input{width:100%;background:#1a1a1a;border:1px solid #2a2a2a;color:#fff;padding:
 <div class="page active" id="page-home">
 <div class="head2"><b>Hi Inno ADMIN • LIVE</b><div class="pills"><span class="pill">● LIVE • 24/7</span><span class="pill blue" onclick="forceSound()">TAP FOR SOUND</span></div></div>
 <div class="liveBox"><div class="noSignal" id="noSignal"></div><div id="playerHolder"></div><button class="expand" onclick="goFullscreen()">↗</button></div>
-<div class="ticker"><div class="tickerInner" id="tickerText">Welcome to Hit TV by Inno</div></div>
+<div class="ticker"><div class="tickerInner" id="tickerText">.</div></div>
 <div class="row2"><div class="box"><small>NOW PLAYING</small><b id="npTitle">-</b></div><div class="box"><small>NEXT</small><b id="nextTitle">-</b></div></div>
 <div class="grid"><button class="gbtn" onclick="downloadVideo()">Download Video</button><button class="gbtn" onclick="downloadAudio()">Download Audio</button><button class="gbtn" onclick="pip()">Picture in Picture</button><button class="gbtn" onclick="toggleMute()">Mute / Unmute</button></div>
 <div class="note">Real TV: No pause, no forward, no seek. You join where live is now.</div>
@@ -403,31 +403,6 @@ setInterval(()=>{
 // ===== HIT TV - FIX ALL 3: NAME + OFFLINE OPEN + ROTATE BUTTON - START =====
 (function(){
 
-  // ---------- 1. FIX NAME SCREEN - MUST SHOW ON NEW PHONE ----------
-  // It checks localStorage, if no name -> SHOW. If name exists -> HIDE.
-  // This works even on new phone because new phone has no name saved.
-  if(!document.getElementById('hitNameOverlay')){
-    var nov = document.createElement('div');
-    nov.id = 'hitNameOverlay';
-    nov.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#111111;color:#fff;font-family:Arial';
-    nov.innerHTML = '<div style="font-size:48px;margin-bottom:12px">📺</div><h2 style="margin:0 0 6px;font-size:24px;font-weight:800">Welcome to Hit TV</h2><p style="font-size:13px;opacity:.7;margin:0 0 20px">Enter your name to start watching</p><input id="hitNameInput" type="text" placeholder="Enter your name" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;font-size:15px;text-align:center;outline:none"><button id="hitNameBtn" style="margin-top:16px;background:#FF8C00;color:#fff;border:none;padding:14px 42px;border-radius:24px;font-weight:800;font-size:14px">Start Watching</button>';
-    document.body.appendChild(nov);
-  document.getElementById('hitNameBtn').onclick = function(){
-       function checkName(){
-    var saved = null;
-    try{ saved = localStorage.getItem('hitViewerName') || localStorage.getItem('hitName'); }catch(e){}
-    var ov = document.getElementById('hitNameOverlay');
-    if(!saved || saved === '' || saved === 'null'){
-      ov.style.display = 'flex'; // SHOW - new phone, no name
-    } else {
-      ov.style.display = 'none'; // HIDE - already entered
-    }
-  }
-  // Check immediately + after 500ms (in case page loads slow)
-  checkName();
-  setTimeout(checkName, 500);
-  setTimeout(checkName, 1500);
-
   // ---------- 2. ALLOW APP TO OPEN WITHOUT INTERNET ----------
   // Before, if no internet, app was stuck on white page. Now it opens, shows banner, counts 3 mins, then offline page.
   if(!navigator.onLine){
@@ -491,6 +466,63 @@ setInterval(()=>{
 
 })();
 // ===== HIT TV - FIX ALL 3 - END =====
+  // ===== HIT TV - NEW NAME PAGE - START - Paste before </body> =====
+(function(){
+  function showNamePage(){
+    // If phone already has name, don't show
+    var saved = null;
+    try{ saved = localStorage.getItem('hitViewerName'); }catch(e){}
+    if(saved && saved !== '' && saved !== 'null') return;
+
+    // Don't create twice
+    if(document.getElementById('hitNewNamePage')) return;
+
+    var ov = document.createElement('div');
+    ov.id = 'hitNewNamePage';
+    ov.style.cssText = 'display:flex;position:fixed;inset:0;z-index:9999999;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000000;color:#fff;font-family:Arial';
+    ov.innerHTML =
+      '<div style="width:84px;height:84px;background:#FF8C00;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;letter-spacing:1px;margin-bottom:24px">HIT</div>' +
+      '<h1 style="margin:0 0 8px;font-size:30px;font-weight:900;letter-spacing:.5px">Welcome to HIT TV</h1>' +
+      '<p style="font-size:14px;color:#999;margin:0 0 28px">Enter your name to start watching</p>' +
+      '<input id="hitNewNameInput" type="text" placeholder="Enter your name" style="width:100%;max-width:320px;padding:16px 18px;border-radius:12px;border:1px solid #333;background:#111;color:#fff;font-size:16px;text-align:center;outline:none">' +
+      '<button id="hitNewNameBtn" style="margin-top:18px;width:100%;max-width:320px;background:#FF8C00;color:#fff;border:none;padding:16px;border-radius:12px;font-weight:800;font-size:15px">Start Watching</button>' +
+      '<p style="margin-top:22px;font-size:11px;color:#666">HIT TV by Inno &bull; LIVE 24/7</p>';
+    document.body.appendChild(ov);
+
+    document.getElementById('hitNewNameBtn').onclick = function(){
+      var n = document.getElementById('hitNewNameInput').value.trim();
+      if(!n){ alert('Please enter your name'); return; }
+      try{ localStorage.setItem('hitViewerName', n); }catch(e){}
+
+      // Send to Admin / Firebase
+      try{
+        var viewerId = localStorage.getItem('hitViewerId');
+        if(!viewerId){
+          viewerId = 'viewer_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+          localStorage.setItem('hitViewerId', viewerId);
+        }
+        if(typeof db !== 'undefined' && db){
+          db.ref('viewers/' + viewerId).set({ name: n, online: true, lastSeen: Date.now(), joinedAt: Date.now() });
+          db.ref('onlineUsers/' + viewerId).set({ name: n, online: true, lastSeen: Date.now() });
+        }
+        window.viewerName = n;
+      }catch(e){}
+
+      ov.style.display = 'none';
+      if(typeof joinLive === 'function') joinLive();
+    };
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', showNamePage);
+  } else {
+    showNamePage();
+  }
+  setTimeout(showNamePage, 1000);
+  setTimeout(showNamePage, 2500);
+})();
+// ===== HIT TV - NEW NAME PAGE - END =====
+  
 </script>
 </body>
 </html>
