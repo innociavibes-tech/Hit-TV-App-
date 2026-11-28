@@ -412,53 +412,8 @@ setInterval(()=>{
     nov.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#111111;color:#fff;font-family:Arial';
     nov.innerHTML = '<div style="font-size:48px;margin-bottom:12px">📺</div><h2 style="margin:0 0 6px;font-size:24px;font-weight:800">Welcome to Hit TV</h2><p style="font-size:13px;opacity:.7;margin:0 0 20px">Enter your name to start watching</p><input id="hitNameInput" type="text" placeholder="Enter your name" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;font-size:15px;text-align:center;outline:none"><button id="hitNameBtn" style="margin-top:16px;background:#FF8C00;color:#fff;border:none;padding:14px 42px;border-radius:24px;font-weight:800;font-size:14px">Start Watching</button>';
     document.body.appendChild(nov);
-
-    document.getElementById('hitNameBtn').onclick = function(){
-     
-      document.getElementById('hitNameForcedBtn').onclick = function(){
-  var n = document.getElementById('hitNameForcedInput').value.trim();
-  if(!n){ alert('Please enter your name'); return; }
-  try{ localStorage.setItem('hitViewerName', n); }catch(e){}
-
-  // ===== SEND NAME TO ADMIN / FIREBASE - THIS WAS MISSING =====
-  try{
-    // Make a unique ID for this viewer - same every time on this phone
-    var viewerId = localStorage.getItem('hitViewerId');
-    if(!viewerId){
-      viewerId = 'viewer_' + Date.now() + '_' + Math.floor(Math.random()*9999);
-      localStorage.setItem('hitViewerId', viewerId);
-    }
-    // Save to Firebase - Admin reads from here
-    if(typeof db !== 'undefined' && db){
-      db.ref('viewers/' + viewerId).set({
-        name: n,
-        online: true,
-        lastSeen: Date.now(),
-        joinedAt: Date.now()
-      });
-      // Also keep it updated - if user closes, Admin still sees name
-      db.ref('viewers/' + viewerId + '/name').set(n);
-      // If your Admin reads from 'onlineUsers' or 'users', also save there
-      db.ref('onlineUsers/' + viewerId).set({ name: n, online: true, lastSeen: Date.now() });
-    }
-    // Also save to window so other parts of your app can use it
-    window.viewerName = n;
-    window.hitViewerName = n;
-  }catch(e){ console.log('name save error', e); }
-
-  var ov = document.getElementById('hitNameForced');
-  if(ov) ov.style.display = 'none';
-  if(typeof joinLive === 'function') joinLive();
-};var n = document.getElementById('hitNameInput').value.trim();
-      if(!n){ alert('Please enter your name'); return; }
-      try{ localStorage.setItem('hitViewerName', n); }catch(e){}
-      try{ localStorage.setItem('hitName', n); }catch(e){}
-      document.getElementById('hitNameOverlay').style.display = 'none';
-      if(typeof joinLive === 'function') joinLive();
-    };
-  }
-
-  function checkName(){
+  document.getElementById('hitNameBtn').onclick = function(){
+       function checkName(){
     var saved = null;
     try{ saved = localStorage.getItem('hitViewerName') || localStorage.getItem('hitName'); }catch(e){}
     var ov = document.getElementById('hitNameOverlay');
