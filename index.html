@@ -400,7 +400,107 @@ setInterval(()=>{
   window.exitPlayerRotate = exitPlayerRotate;
 })();
 // ===== HIT TV - FIX 2: ROTATE ONLY PLAYER - END =====
+// ===== HIT TV - FIX ALL 3: NAME + OFFLINE OPEN + ROTATE BUTTON - START =====
+(function(){
 
+  // ---------- 1. FIX NAME SCREEN - MUST SHOW ON NEW PHONE ----------
+  // It checks localStorage, if no name -> SHOW. If name exists -> HIDE.
+  // This works even on new phone because new phone has no name saved.
+  if(!document.getElementById('hitNameOverlay')){
+    var nov = document.createElement('div');
+    nov.id = 'hitNameOverlay';
+    nov.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#111111;color:#fff;font-family:Arial';
+    nov.innerHTML = '<div style="font-size:48px;margin-bottom:12px">📺</div><h2 style="margin:0 0 6px;font-size:24px;font-weight:800">Welcome to Hit TV</h2><p style="font-size:13px;opacity:.7;margin:0 0 20px">Enter your name to start watching</p><input id="hitNameInput" type="text" placeholder="Enter your name" style="width:100%;max-width:300px;padding:14px;border-radius:12px;border:1px solid #333;background:#222;color:#fff;font-size:15px;text-align:center;outline:none"><button id="hitNameBtn" style="margin-top:16px;background:#FF8C00;color:#fff;border:none;padding:14px 42px;border-radius:24px;font-weight:800;font-size:14px">Start Watching</button>';
+    document.body.appendChild(nov);
+
+    document.getElementById('hitNameBtn').onclick = function(){
+      var n = document.getElementById('hitNameInput').value.trim();
+      if(!n){ alert('Please enter your name'); return; }
+      try{ localStorage.setItem('hitViewerName', n); }catch(e){}
+      try{ localStorage.setItem('hitName', n); }catch(e){}
+      document.getElementById('hitNameOverlay').style.display = 'none';
+      if(typeof joinLive === 'function') joinLive();
+    };
+  }
+
+  function checkName(){
+    var saved = null;
+    try{ saved = localStorage.getItem('hitViewerName') || localStorage.getItem('hitName'); }catch(e){}
+    var ov = document.getElementById('hitNameOverlay');
+    if(!saved || saved === '' || saved === 'null'){
+      ov.style.display = 'flex'; // SHOW - new phone, no name
+    } else {
+      ov.style.display = 'none'; // HIDE - already entered
+    }
+  }
+  // Check immediately + after 500ms (in case page loads slow)
+  checkName();
+  setTimeout(checkName, 500);
+  setTimeout(checkName, 1500);
+
+  // ---------- 2. ALLOW APP TO OPEN WITHOUT INTERNET ----------
+  // Before, if no internet, app was stuck on white page. Now it opens, shows banner, counts 3 mins, then offline page.
+  if(!navigator.onLine){
+    // Show app anyway, don't block
+    var banner = document.getElementById('hitReconnectBanner');
+    if(banner) banner.style.display = 'block';
+    // Trigger your existing offline 3-min timer if it exists, if not start it here
+    setTimeout(function(){
+      var ov2 = document.getElementById('hitOfflineOverlay');
+      if(ov2 && !navigator.onLine){
+        // If your FIX 1 timer is already running, it will show after 3 mins. This is backup:
+        // We wait 180s then show - only if FIX 1 didn't already show it
+        setTimeout(function(){
+          if(!navigator.onLine && ov2.style.display === 'none'){
+            ov2.style.display = 'flex';
+          }
+        }, 180000);
+      }
+    }, 1000);
+  }
+
+  // ---------- 3. REMOVE MUTE/UNMUTE, REPLACE WITH ROTATE ----------
+  function replaceMuteWithRotate(){
+    // Find all buttons - look for mute button
+    var btns = document.querySelectorAll('button');
+    btns.forEach(function(b){
+      var txt = (b.innerText || '').toLowerCase();
+      var html = (b.innerHTML || '').toLowerCase();
+      var id = (b.id || '').toLowerCase();
+      var cls = (b.className || '').toLowerCase();
+      if(txt.includes('mute') || txt.includes('unmute') || html.includes('volume') || html.includes('🔊') || html.includes('🔇') || id.includes('mute') || cls.includes('mute')){
+        // REPLACE it with Rotate button
+        b.innerHTML = '⛶ Rotate';
+        b.id = 'hitRotateBtn';
+        b.onclick = function(){
+          if(typeof toggleRotate === 'function') toggleRotate();
+          else {
+            var box = document.querySelector('.liveBox');
+            if(box) box.classList.toggle('player-rotated');
+          }
+        };
+        b.style.background = '#FF8C00';
+        b.style.color = '#fff';
+        b.style.fontWeight = '800';
+      }
+    });
+    // Also remove any mute icon element that is not a button
+    var mutes = document.querySelectorAll('[id*="mute"], [class*="mute"]');
+    mutes.forEach(function(m){
+      if(m.id !== 'hitRotateBtn' && m.tagName !== 'BUTTON'){
+        // Hide it, don't delete in case your player needs it
+        m.style.display = 'none';
+      }
+    });
+  }
+  replaceMuteWithRotate();
+  setTimeout(replaceMuteWithRotate, 1000);
+  setTimeout(replaceMuteWithRotate, 3000);
+  // Keep watching - if player rebuilds, replace again
+  setInterval(replaceMuteWithRotate, 5000);
+
+})();
+// ===== HIT TV - FIX ALL 3 - END =====
 </script>
 </body>
 </html>
