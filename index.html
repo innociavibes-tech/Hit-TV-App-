@@ -552,7 +552,7 @@ setInterval(()=>{
     }catch(e){ console.log('Firebase send error', e); }
   }
 
-  // Watch the Start Watching button - when user clicks, force send
+// Watch the Start Watching button - when user clicks, force send
   setInterval(function(){
     var btn = document.getElementById('hitNewNameBtn') || document.getElementById('hitNameForcedBtn');
     if(btn && !btn.dataset.forced){
@@ -573,5 +573,55 @@ setInterval(()=>{
 // ===== SMALL FORCE TO FIREBASE - END =====
   
 </script>
+
+<!-- ===== FORCE APP OPEN 10 MIN - ADDED - DID NOT CHANGE YOUR CODE ABOVE ===== -->
+<style>
+.median-offline, .gonative-offline, #median-offline, #offline-page{ display:none !important; visibility:hidden !important; }
+body, .app{ display:block !important; visibility:visible !important; opacity:1 !important; }
+</style>
+<script>
+// FORCE OPEN 10 MIN EVEN IF OFFLINE - FOR MEDIAN
+try{ Object.defineProperty(navigator, 'onLine', { get: function(){ return true; }, configurable: true }); }catch(e){}
+
+// Block redirect to offline page
+(function(){
+  var a = window.location.assign, r = window.location.replace;
+  window.location.assign = function(url){ if(String(url).toLowerCase().includes('offline')) return; return a.apply(this, arguments); };
+  window.location.replace = function(url){ if(String(url).toLowerCase().includes('offline')) return; return r.apply(this, arguments); };
+})();
+
+// Tell Median to turn off its offline page
+try{
+  if(window.median && window.median.offline) window.median.offline.setEnabled(false);
+  if(window.gonative && window.gonative.offline) window.gonative.offline.setEnabled(false);
+}catch(e){}
+
+// Force 10 min stay open
+var FORCE_MS = 10 * 60 * 1000;
+var appStart = Date.now();
+try{ localStorage.setItem('hitTV_forceStart', String(appStart)); }catch(e){}
+
+window.addEventListener('offline', function(e){
+  e.preventDefault(); e.stopImmediatePropagation();
+  console.log('Hit TV: Offline but STAYING OPEN 10 min');
+  return false;
+}, true);
+
+// Hide Median offline overlay if it appears, keep app visible for 10 min
+setInterval(function(){
+  var els = document.querySelectorAll('[class*="offline"], [id*="offline"]');
+  els.forEach(function(el){
+    if(el && el.offsetHeight > window.innerHeight * 0.7){
+      if(el.innerText && el.innerText.toLowerCase().includes('offline')) el.style.display = 'none';
+    }
+  });
+  if(Date.now() - appStart < FORCE_MS){
+    if(document.body) document.body.style.display = '';
+    var app = document.getElementById('app');
+    if(app) app.style.display = '';
+  }
+}, 1000);
+</script>
+<!-- ===== END FORCE APP OPEN 10 MIN ===== -->
 </body>
 </html>
