@@ -229,5 +229,72 @@ function downloadCurrent(type){
  const a=document.createElement('a'); a.href=currentSourceUrl; a.download='HitTV-'+(currentItem?.title||'video'); a.target='_blank'; a.click();
 }
 ['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u=>{let l=document.createElement('link'); l.rel='preconnect'; l.href=u; document.head.appendChild(l)});
+/* ===== FIX - REMOVE TOP EXTRA ICONS ===== */
+(function(){
+var s=document.createElement('style');
+s.textContent=`
+.topIcons{ display:none!important; }
+`;
+document.head.appendChild(s);
+// Remove them from page also, so they never come back
+setInterval(()=>{
+  var el=document.querySelector('.topIcons');
+  if(el) el.remove();
+},1000);
+})();
+ /* ===== FIX - STRONG ZOOM + ROTATE - PASTE AT BOTTOM ===== */
+(function(){
+var s=document.createElement('style');
+s.textContent=`
+#liveBox{overflow:hidden!important}
+#playerHolder{overflow:hidden!important;background:#000!important}
+#ytPlayerFrame{width:100%!important;height:100%!important;overflow:hidden!important;position:absolute!important;inset:0!important}
+#ytPlayerFrame iframe{
+  width:100%!important;height:100%!important;
+  transform:scale(2.1) translateY(0%)!important;
+  transform-origin:center center!important;
+  pointer-events:none!important;
+}
+/* If video is tall, make iframe even taller to crop top/bottom */
+#playerHolder iframe{ min-height:100%!important; }
+`;
+document.head.appendChild(s);
+
+// Force zoom again after YouTube loads
+setInterval(()=>{
+  var f=document.querySelector('#ytPlayerFrame iframe');
+  if(f){
+    f.style.transform='scale(2.1) translateY(0%)';
+    f.style.width='100%'; f.style.height='100%';
+    f.style.pointerEvents='none';
+  }
+},1000);
+
+// ROTATE - Force it to work, find by text
+function doRotateNow(){
+  var box=document.getElementById('liveBox');
+  if(!box) return;
+  var isRot=box.classList.contains('hit-rotated');
+  box.classList.toggle('hit-rotated',!isRot);
+  var ret=document.getElementById('hitReturnRotate');
+  if(ret) ret.style.display=!isRot?'block':'none';
+  // Close settings if open
+  var st=document.getElementById('hitSettings');
+  if(st) st.classList.remove('open');
+  try{ if(!isRot) box.requestFullscreen&&box.requestFullscreen().catch(()=>{}); else document.exitFullscreen&&document.exitFullscreen().catch(()=>{});}catch(e){}
+}
+setInterval(()=>{
+  var btns=[...document.querySelectorAll('button')];
+  var rb=btns.find(b=>b.textContent.includes('Rotate'));
+  if(rb && !rb.dataset.fixed2){
+    rb.dataset.fixed2='1';
+    rb.onclick=(e)=>{e.preventDefault();e.stopPropagation();doRotateNow();};
+    rb.addEventListener('click',(e)=>{e.preventDefault();e.stopPropagation();doRotateNow();});
+  }
+  var ret=document.getElementById('hitReturnRotate');
+  if(ret && !ret.dataset.fixed2){ ret.dataset.fixed2='1'; ret.onclick=doRotateNow; }
+},800);
+})();
+ 
 </script>
 </body></html>
