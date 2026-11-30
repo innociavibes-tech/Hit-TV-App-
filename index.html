@@ -119,18 +119,6 @@ function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set
 
     let style = document.createElement('style');
 
-    style.textContent = `
-      #hitTVBlackScreen {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        background: #000000;
-        z-index: 2147483647;
-        display: none;
-      }
-    `;
-
     document.head.appendChild(style);
 
     let screen = document.createElement('div');
@@ -177,6 +165,38 @@ function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set
 
 })();
 
+<!-- HIT TV PLAYER ONLY BLACK TRANSITION -->
+<style>
+#hitBlackTransition {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 999999 !important;
+  display: none;
+  pointer-events: none;
+}
+</style>
+
+
+(function () {
+  const screen = document.getElementById('hitBlackTransition');
+
+  if (!screen) return;
+
+  // Find the video player's container
+  const player = screen.parentElement;
+
+  // Keep the black screen inside the video player
+  if (getComputedStyle(player).position === 'static') {
+    player.style.position = 'relative';
+  }
+
+  player.appendChild(screen);
+
+  console.log('HIT TV: Player-only black transition enabled');
+})();
 
 // ========================================
 // YOUTUBE PLAYER API
