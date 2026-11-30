@@ -102,10 +102,20 @@ function toggleWhite(){let a=document.getElementById('app');a.classList.remove('
 function toggleDarkBlue(){let a=document.getElementById('app');a.classList.remove('white');document.getElementById('tongoWhite').classList.remove('on');a.classList.toggle('darkblue');document.getElementById('tongoDarkBlue').classList.toggle('on');}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
-// ========================================
-// HIT TV PROFESSIONAL BLACK TRANSITION
-// ========================================
-
+<!-- ========================================
+HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
+======================================== --><style>
+#hitTVBlackScreen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  z-index: 999999;
+  display: none;
+  pointer-events: none;
+}
+</style><script>
 (function(){
 
   window.blacking = false;
@@ -115,35 +125,55 @@ function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set
 
   function createBlackScreen(){
 
-    if(document.getElementById('hitTVBlackScreen')) return;
+    const holder = document.getElementById('playerHolder');
 
-    let style = document.createElement('style');
+    if(!holder) return null;
 
-    document.head.appendChild(style);
+    let screen = document.getElementById('hitTVBlackScreen');
 
-    let screen = document.createElement('div');
-    screen.id = 'hitTVBlackScreen';
+    if(!screen){
 
-    document.body.appendChild(screen);
+      const position = getComputedStyle(holder).position;
+
+      if(position === 'static'){
+        holder.style.position = 'relative';
+      }
+
+      screen = document.createElement('div');
+      screen.id = 'hitTVBlackScreen';
+
+      holder.appendChild(screen);
+    }
+
+    return screen;
   }
 
   window.blackScreenThen = function(callback){
 
-    createBlackScreen();
+    const holder = document.getElementById('playerHolder');
+
+    if(!holder){
+      if(typeof callback === 'function') callback();
+      return;
+    }
+
+    const screen = createBlackScreen();
+
+    if(!screen) return;
 
     clearTimeout(blackTimer);
 
     window.blacking = true;
     window._hitTVPlaybackToken++;
 
-    let screen = document.getElementById('hitTVBlackScreen');
-
     screen.style.display = 'block';
 
-    // Stop previous video and audio.
-    let holder = document.getElementById('playerHolder');
-
-    if(holder) holder.innerHTML = '';
+    // Stop previous video content.
+    holder.querySelectorAll('video').forEach(function(video){
+      try {
+        video.pause();
+      } catch(e){}
+    });
 
     window.currentVideo = null;
 
@@ -161,43 +191,16 @@ function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set
 
   };
 
-  createBlackScreen();
-
-})();
-
-<!-- HIT TV PLAYER ONLY BLACK TRANSITION -->
-<style>
-#hitBlackTransition {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  background: #000 !important;
-  z-index: 999999 !important;
-  display: none;
-  pointer-events: none;
-}
-</style>
-
-
-(function () {
-  const screen = document.getElementById('hitBlackTransition');
-
-  if (!screen) return;
-
-  // Find the video player's container
-  const player = screen.parentElement;
-
-  // Keep the black screen inside the video player
-  if (getComputedStyle(player).position === 'static') {
-    player.style.position = 'relative';
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', createBlackScreen);
+  } else {
+    createBlackScreen();
   }
 
-  player.appendChild(screen);
+  console.log('HIT TV PLAYER-ONLY BLACK TRANSITION READY');
 
-  console.log('HIT TV: Player-only black transition enabled');
 })();
-
+  
 // ========================================
 // YOUTUBE PLAYER API
 // ========================================
