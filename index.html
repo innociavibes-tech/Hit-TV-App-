@@ -60,7 +60,6 @@ button{cursor:pointer;border:0}
 .formInput{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px}
 </style></head>
 <body>
-<div id="hitWelcome"><div class="welcome-content"><div class="welcome-logo">HIT <span>TV</span></div><h1>WELCOME TO HIT TV</h1><p>Your entertainment station is ready.<br>Enter your name and start watching.</p><input id="hitRegisterName" maxlength="40" placeholder="Enter your name"><button id="hitStartWatching">START WATCHING</button></div></div>
 <div class="head2"><b>Hit TV <span>by Inno</span></b><button id="hitSettingsButton">Settings</button></div>
 <div id="pageHome" class="page active">
 <div id="notifBar">🔔 Hi viewers thanks for watching hit TV App</div>
@@ -190,6 +189,18 @@ function downloadCurrent(type){
  if(!currentSourceUrl) return alert('No video playing yet');
  const a=document.createElement('a'); a.href=currentSourceUrl; a.download='HitTV-'+(currentItem?.title||'video'); a.target='_blank'; a.click();
 }
+ // ===== REMOVE SIGN-IN - AUTO OPEN =====
+try{
+  var w=document.getElementById('hitWelcome');
+  if(w) w.remove();
+  userName='Guest';
+  hitRegistered=true;
+  var h=document.getElementById('hiName');
+  if(h) h.textContent='Guest';
+  hitStartListeners();
+  syncPlayback();
+}catch(e){}
+ 
 </script>
 </body>
 </html>
