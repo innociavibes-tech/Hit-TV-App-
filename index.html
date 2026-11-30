@@ -285,5 +285,35 @@ function submitArtistDetails(){
     document.getElementById('artistTitle').value='';
   }).catch((e)=>{ alert('Failed to send. Try again'); });
 }
+ // ===== FIX - FORCE START WATCHING TO OPEN =====
+(function(){
+  var btn = document.getElementById('hitStartWatching');
+  var input = document.getElementById('hitRegisterName');
+  var welcome = document.getElementById('hitWelcome');
+  if(!btn || btn.dataset.fixedOpen) return;
+  btn.dataset.fixedOpen = '1';
+
+  function forceOpen(){
+    var n = (input.value || '').trim();
+    if(!n) { alert('Please enter your name'); return; }
+    try{ localStorage.setItem('hitTV_userName', n); }catch(e){}
+    try{ var h=document.getElementById('hiName'); if(h) h.textContent=n; }catch(e){}
+    // Hide welcome no matter what - even if Firebase fails
+    welcome.style.display='none';
+    welcome.style.visibility='hidden';
+    // Try to start Firebase, but don't block if it fails
+    try{
+      if(typeof hitDoRegister==='function'){ hitDoRegister(n); welcome.style.display='none'; }
+    }catch(e){ console.log('firebase fail, but opening anyway', e); }
+    try{ if(typeof hitStartListeners==='function') hitStartListeners(); }catch(e){}
+    try{ if(typeof enableSound==='function') enableSound(); }catch(e){}
+    try{ if(typeof hitTransition==='function') hitTransition(); }catch(e){}
+  }
+  btn.onclick = forceOpen;
+  // Also allow Enter key
+  if(input) input.addEventListener('keydown', function(e){ if(e.key==='Enter') forceOpen(); });
+})();
+                                                                                                 
 </script>
-</body></html>
+</body>
+</html>
