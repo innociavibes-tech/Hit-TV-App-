@@ -182,61 +182,6 @@ HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
 
       window.blacking = false;
 
-<!-- HIT TV BLACK TRANSITION - CLEAN -->
-<style>
-#hitTVBlackScreen{
-  position:fixed;
-  inset:0;
-  width:100%;
-  height:100%;
-  background:#000;
-  z-index:9999;
-  display:none;
-  pointer-events:none;
-}
-</style>
-<script>
-(function(){
-  var blackTimer = null;
-  window.blacking = false;
-
-  function getScreen(){
-    var s = document.getElementById('hitTVBlackScreen');
-    if(!s){
-      s = document.createElement('div');
-      s.id = 'hitTVBlackScreen';
-      document.body.appendChild(s);
-    }
-    return s;
-  }
-
-  window.blackScreenThen = function(callback){
-    var screen = getScreen();
-    clearTimeout(blackTimer);
-    window.blacking = true;
-    screen.style.display = 'block';
-
-    // Pause video but DON'T kill currentVideo
-    document.querySelectorAll('video').forEach(function(v){
-      try{ v.pause(); }catch(e){}
-    });
-
-    blackTimer = setTimeout(function(){
-      screen.style.display = 'none';
-      window.blacking = false;
-      if(typeof callback === 'function') callback();
-    }, 1500);
-  };
-
-  // Make sure it exists early
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', getScreen);
-  }else{
-    getScreen();
-  }
-})();
-
-
 <!-- HIT TV YOUTUBE API - CLEAN -->
 (function(){
   window._hitTVYTQueue = window._hitTVYTQueue || [];
