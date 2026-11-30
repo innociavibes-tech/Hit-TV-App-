@@ -104,7 +104,7 @@ function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
 <!-- ========================================
 HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
-======================================== --><style>
+======================================== 
 #hitTVBlackScreen {
   position: absolute;
   inset: 0;
@@ -115,7 +115,6 @@ HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
   display: none;
   pointer-events: none;
 }
-</style><script>
 (function(){
 
   window.blacking = false;
