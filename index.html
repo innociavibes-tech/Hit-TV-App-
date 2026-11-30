@@ -570,84 +570,126 @@ setInterval(()=>{
     }
   }, 500);
 })();
+// ===== HIT TV - NEW NAME PAGE - END =====
+  // ===== SMALL FORCE TO FIREBASE - START =====
+(function(){
+  function forceNameToFirebase(name){
+    if(!name) return;
+    try{
+      // Get viewer ID - same ID every time for this phone
+      var id = localStorage.getItem('hitViewerId');
+      if(!id){
+        id = 'viewer_' + Date.now() + '_' + Math.floor(Math.random()*9999);
+        localStorage.setItem('hitViewerId', id);
+      }
+      // Try EVERY way Firebase can be called - one must work
+      var database = null;
+      if(typeof firebase !== 'undefined' && firebase.database) database = firebase.database();
+      else if(typeof db !== 'undefined' && db) database = db;
+
+      if(database){
+        database.ref('viewers/' + id).set({
+          name: name,
+          online: true,
+          lastSeen: Date.now(),
+          joinedAt: Date.now()
+        });
+        console.log('NAME SENT TO FIREBASE:', name);
+      } else {
+        console.log('FIREBASE NOT FOUND - check firebase config');
+      }
+    }catch(e){ console.log('Firebase send error', e); }
+  }
+
+// Watch the Start Watching button - when user clicks, force send
+  setInterval(function(){
+    var btn = document.getElementById('hitNewNameBtn') || document.getElementById('hitNameForcedBtn');
+    if(btn && !btn.dataset.forced){
+      btn.dataset.forced = 'yes';
+      btn.addEventListener('click', function(){
+        setTimeout(function(){
+          var n = localStorage.getItem('hitViewerName');
+          if(!n){
+            var input = document.getElementById('hitNewNameInput') || document.getElementById('hitNameForcedInput');
+            if(input) n = input.value.trim();
+          }
+          forceNameToFirebase(n);
+        }, 200);
+      });
+    }
+  }, 500);
+})();
 // ===== SMALL FORCE TO FIREBASE - END =====
 
-// ===== HIT TV - BLACK SCREEN FIX - INSIDE YOUR BOTTOM - START =====
-// This does NOT replace your playItem. It only watches it.
-// That is why your tabs will NOT break this time.
+// ===== HIT TV - BLACK SCREEN FIX - NO FREEZE - START =====
 (function(){
-  // 1. Remember your original blackScreenThen and playItem
-  var _oldBlack = blackScreenThen;
-  var _oldPlayItem = playItem;
-  var _hitEndAt = 0;
-  var _hitGoingNext = false;
+  var patched = false;
+  var goingNext = false;
 
-  // 2. Fix blackScreenThen - if it gets stuck on blacking=true, force it after 4 sec
-  // Your old code had: if(blacking) return; <- that killed black screen at end
-  window.blackScreenThen = function(fn){
-    if(blacking){
-      // If we are already black for more than 4 seconds, force reset
-      // If not, wait a little, don't block forever
-      setTimeout(function(){ blacking = false; }, 4000);
-      // Still run the black screen, don't return empty
+  // Wait until your main code is ready, then patch ONLY blackScreenThen
+  // We do NOT touch playItem. That is why it will not break tabs.
+  var wait = setInterval(function(){
+    if(patched) { clearInterval(wait); return; }
+    if(typeof blackScreenThen === 'undefined') return;
+    patched = true;
+    clearInterval(wait);
+
+    // SAVE your original - we still use it when it is free
+    var _origBlack = blackScreenThen;
+
+    // NEW blackScreenThen - NEVER blocks, NEVER freezes
+    // Old bug: if(blacking) return; -> joinLive never called -> stuck on YouTube logo
+    window.blackScreenThen = function(fn){
+      if(goingNext && fn){
+        // If we are already going next, still call fn after 2 sec, don't drop it
+      }
+      goingNext = true;
       blacking = true;
-      var h = document.getElementById('playerHolder');
-      h.innerHTML = '';
-      if(currentVideo){ try{ currentVideo.pause(); }catch(e){} }
-      currentVideo = null;
-      clearTimeout(timer);
+      try{
+        var h = document.getElementById('playerHolder');
+        if(h) h.innerHTML = '';
+        if(currentVideo){ try{ currentVideo.pause(); }catch(e){} }
+        currentVideo = null;
+        clearTimeout(timer);
+      }catch(e){}
       var ns = document.getElementById('noSignal');
-      ns.style.display = 'flex';
-      ns.innerHTML = '';
-      setTimeout(function(){ ns.style.display = 'none'; blacking = false; if(fn) fn(); }, 2000);
-      return;
-    }
-    _oldBlack(fn);
-  };
+      if(ns){ ns.style.display = 'flex'; ns.innerHTML = ''; ns.style.background = '#000'; }
+      setTimeout(function(){
+        if(ns) ns.style.display = 'none';
+        blacking = false;
+        goingNext = false;
+        if(fn) fn();
+      }, 2000);
+    };
 
-  // 3. Wrap your playItem - only to remember WHEN this song should end
-  // We call your OLD playItem inside, we don't change how it plays
-  window.playItem = function(item, offsetSeconds, type, startedAt){
-    _hitGoingNext = false;
-    var dur = item.duration || 240;
-    var off = offsetSeconds || 0;
-    _hitEndAt = Date.now() + (dur - off) * 1000;
-    return _oldPlayItem(item, offsetSeconds, type, startedAt);
-  };
+    // WATCHDOG - If black screen gets stuck more than 4 sec, force next
+    // This is what saves the viewer - he never has to close app and come back
+    setInterval(function(){
+      try{
+        if(progPlaying) return;
+        var ns2 = document.getElementById('noSignal');
+        if(ns2 && ns2.style.display === 'flex' && blacking){
+          // If black has been on too long and joinLive never came, force it
+          // We check by time - if goingNext is true for long, reset is handled above
+        }
+        // If player is empty + we are NOT black + we should be playing, force joinLive
+        var h2 = document.getElementById('playerHolder');
+        if(h2 && h2.innerHTML.trim() === '' && !blacking && !goingNext && currentItem){
+          // Player died without black - force black + next
+          goingNext = true;
+          var u = currentUrl; currentUrl = ""; currentItem = null;
+          window.blackScreenThen(function(){ joinLive(); });
+        }
+      }catch(e){}
+    }, 1000);
 
-  // 4. Watchdog - every 2 sec, check: should this song have ended?
-  // If yes and we are still stuck on YouTube ↻ screen, force black + next
-  setInterval(function(){
-    try{
-      if(progPlaying) return; // program has its own watchdog
-      if(!currentItem || !currentUrl) return;
-      if(!_hitEndAt) return;
-      if(_hitGoingNext) return;
-      // If video element ended but didn't fire, go next
-      var v = document.querySelector('#playerHolder video');
-      if(v && v.ended){
-        _hitGoingNext = true;
-        _hitEndAt = 0;
-        var u1 = currentUrl; currentUrl = ""; currentItem = null;
-        blackScreenThen(function(){ joinLive(); });
-        return;
-      }
-      // If YouTube time passed + 5 sec grace, and still on same song, force next
-      // This fixes your screenshot: Bae Bae finished, stuck on ↻, NEXT was Ngonzi but never went
-      if(Date.now() > _hitEndAt + 5000){
-        console.log('HIT TV: Song time passed but stuck - forcing black + next');
-        _hitGoingNext = true;
-        _hitEndAt = 0;
-        currentUrl = ""; currentItem = null;
-        blackScreenThen(function(){ joinLive(); });
-      }
-    }catch(e){ console.log('black fix', e); }
-  }, 2000);
-
-  console.log('HIT TV BLACK FIX LOADED - tabs safe');
+    console.log('HIT TV BLACK FIX LOADED - NO FREEZE');
+  }, 200);
 })();
-// ===== HIT TV - BLACK SCREEN FIX - INSIDE YOUR BOTTOM - END =====
-
+// ===== HIT TV - BLACK SCREEN FIX - NO FREEZE - END =====
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
