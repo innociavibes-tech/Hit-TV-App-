@@ -102,56 +102,680 @@ function toggleWhite(){let a=document.getElementById('app');a.classList.remove('
 function toggleDarkBlue(){let a=document.getElementById('app');a.classList.remove('white');document.getElementById('tongoWhite').classList.remove('on');a.classList.toggle('darkblue');document.getElementById('tongoDarkBlue').classList.toggle('on');}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
-function blackScreenThen(fn){
-  if(blacking) return; blacking=true;
-  let h=document.getElementById('playerHolder');
-  h.innerHTML=''; if(currentVideo){try{currentVideo.pause();}catch(e){}} currentVideo=null; clearTimeout(timer);
-  let ns=document.getElementById('noSignal'); ns.style.display='flex'; ns.innerHTML='';
-  setTimeout(()=>{ ns.style.display='none'; blacking=false; fn(); },2000);
-}
+// ========================================
+// HIT TV PROFESSIONAL BLACK TRANSITION
+// ========================================
+
+(function(){
+
+  window.blacking = false;
+  window._hitTVPlaybackToken = 0;
+
+  let blackTimer = null;
+
+  function createBlackScreen(){
+
+    if(document.getElementById('hitTVBlackScreen')) return;
+
+    let style = document.createElement('style');
+
+    style.textContent = `
+      #hitTVBlackScreen {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        z-index: 2147483647;
+        display: none;
+      }
+    `;
+
+    document.head.appendChild(style);
+
+    let screen = document.createElement('div');
+    screen.id = 'hitTVBlackScreen';
+
+    document.body.appendChild(screen);
+  }
+
+  window.blackScreenThen = function(callback){
+
+    createBlackScreen();
+
+    clearTimeout(blackTimer);
+
+    window.blacking = true;
+    window._hitTVPlaybackToken++;
+
+    let screen = document.getElementById('hitTVBlackScreen');
+
+    screen.style.display = 'block';
+
+    // Stop previous video and audio.
+    let holder = document.getElementById('playerHolder');
+
+    if(holder) holder.innerHTML = '';
+
+    window.currentVideo = null;
+
+    blackTimer = setTimeout(function(){
+
+      screen.style.display = 'none';
+
+      window.blacking = false;
+
+      if(typeof callback === 'function'){
+        callback();
+      }
+
+    }, 2000);
+
+  };
+
+  createBlackScreen();
+
+})();
+
+
+// ========================================
+// YOUTUBE PLAYER API
+// ========================================
+
+(function(){
+
+  window._hitTVYTQueue = [];
+
+  window.hitTVLoadYouTube = function(callback){
+
+    if(window.YT && window.YT.Player){
+      callback();
+      return;
+    }
+
+    window._hitTVYTQueue.push(callback);
+
+    if(window._hitTVYTLoading) return;
+
+    window._hitTVYTLoading = true;
+
+    let oldCallback = window.onYouTubeIframeAPIReady;
+
+    window.onYouTubeIframeAPIReady = function(){
+
+      if(typeof oldCallback === 'function'){
+        try { oldCallback(); } catch(e){}
+      }
+
+      let queue = window._hitTVYTQueue.splice(0);
+
+      queue.forEach(function(fn){
+        try { fn(); } catch(e){ console.error(e); }
+      });
+
+    };
+
+    let script = document.createElement('script');
+
+    script.src = 'https://www.youtube.com/iframe_api';
+
+    document.head.appendChild(script);
+
+  };
+
+})();
+  // ========================================
+// HIT TV LINEUP PLAYER
+// ========================================
+
 function joinLive(){
-  if(!lineup.length||!liveStartedAt) return; if(override) return; if(progPlaying) return; if(blacking) return;
-  let total=lineup.reduce((s,x)=>s+(x.duration||240),0); if(total<=0) return;
-  let elapsed=Math.floor((Date.now()-liveStartedAt)/1000); let pos=elapsed%total; let acc=0;
-  for(let i=0;i<lineup.length;i++){let dur=lineup[i].duration||240; if(pos<acc+dur){
-    if(lineup[i].url===currentUrl&&currentItem) return;
-    playItem(lineup[i],pos-acc,'LINEUP',liveStartedAt+acc*1000); return;
-  } acc+=dur;}
+
+  if(!lineup.length || !liveStartedAt) return;
+  if(override || progPlaying || window.blacking) return;
+
+  let total = lineup.reduce((s,x)=>s+(x.duration||240),0);
+
+  if(total<=0) return;
+
+  let elapsed = Math.floor((Date.now()-liveStartedAt)/1000);
+  let pos = elapsed % total;
+  let acc = 0;
+
+  for(let i=0;i<lineup.length;i++){
+
+    let dur = lineup[i].duration||240;
+
+    if(pos<acc+dur){
+
+      if(lineup[i].url===currentUrl && currentItem) return;
+
+      playItem(
+        lineup[i],
+        pos-acc,
+        'LINEUP',
+        liveStartedAt+acc*1000
+      );
+
+      return;
+
+    }
+
+    acc+=dur;
+
+  }
+
 }
+
+
+// ========================================
+// HIT TV VIDEO PLAYER
+// ========================================
+
 function playItem(item,offsetSeconds,type,startedAt){
-  offsetSeconds=offsetSeconds||0; type=type||'LINEUP'; startedAt=startedAt||Date.now();
-  if(item.url===currentUrl&&currentItem) return;
-  currentUrl=item.url; currentItem=item;
-  document.getElementById('npTitle').innerText=item.title; document.getElementById('artistNow').innerText=item.title;
+
+  if(window.blacking || !item || !item.url) return;
+
+  offsetSeconds=offsetSeconds||0;
+  type=type||'LINEUP';
+  startedAt=startedAt||Date.now();
+
+  if(item.url===currentUrl && currentItem) return;
+
+  let token = ++window._hitTVPlaybackToken;
+
+  currentUrl=item.url;
+  currentItem=item;
+
+  document.getElementById('npTitle').innerText=item.title;
+  document.getElementById('artistNow').innerText=item.title;
   document.getElementById('noSignal').style.display='none';
-  let h=document.getElementById('playerHolder'); let yt=getYTId(item.url); clearTimeout(timer);
-  let remaining=(item.duration||240)-offsetSeconds; if(remaining<=1) remaining=1;
-  reportNowPlaying(item,type,startedAt,item.duration||240);
-  if(yt){
-    let mp=soundOn?'0':'1';
-    h.innerHTML=`<div class="yt-zoom"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=${mp}&controls=0&disablekb=1&fs=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&enablejsapi=1&start=${Math.floor(offsetSeconds)}" allow="autoplay"></iframe></div>`;
-    timer=setTimeout(()=>{currentUrl=""; currentItem=null; blackScreenThen(()=>{joinLive();});},remaining*1000);
-    if(soundOn) setTimeout(forceSound,800);
-  } else {
-    h.innerHTML=`<video src="${item.url}" autoplay playsinline preload="auto" ${soundOn?'':'muted'}></video>`; currentVideo=h.querySelector('video'); currentVideo.currentTime=offsetSeconds; if(soundOn){currentVideo.muted=false;currentVideo.volume=1;} currentVideo.play().catch(()=>{}); currentVideo.onended=()=>{currentUrl=""; currentItem=null; blackScreenThen(()=>{joinLive();});}; timer=setTimeout(()=>{currentUrl=""; currentItem=null; blackScreenThen(()=>{joinLive();});},remaining*1000);
-  }
-  let idx=lineup.findIndex(x=>x.url===item.url); if(idx>=0){let nxt=lineup[(idx+1)%lineup.length]; if(nxt){document.getElementById('nextTitle').innerText=nxt.title; document.getElementById('artistNext').innerText=nxt.title;}}
-}
-  function playOverride(){
-  if(!override) return;
-  document.getElementById('camBanner').style.display=override.type==='camera'?'block':'none';
-  if(override.type==='camera'){
-    document.getElementById('npTitle').innerText='CAMERA LIVE - Hit TV by Inno'; document.getElementById('artistNow').innerText='CAMERA LIVE';
-    document.getElementById('noSignal').style.display='none';
-    document.getElementById('playerHolder').innerHTML='<div style="width:100%;height:100%;background:#111;display:flex;align-items:center;justify-content:center;text-align:center"><div><div style="font-size:40px">📷</div><b>CAMERA LIVE</b><p style="font-size:13px;color:#aaa">Hit TV by Inno is live with camera</p></div></div>';
-    reportNowPlaying({title:'CAMERA LIVE - Hit TV by Inno',detail:'CAMERA LIVE'},'CAMERA',override.startedAt||Date.now(),3600);
-    return;
-  }
-  let startedAt=override.startedAt||override.time||Date.now();
-  let elapsed=Math.floor((Date.now()-startedAt)/1000);
-  playItem({title:override.title,detail:override.detail||'INSTANT LIVE',url:override.url,duration:3600},elapsed,'INSTANT LIVE',startedAt);
+
+  let h=document.getElementById('playerHolder');
+
+  let yt=getYTId(item.url);
+
   clearTimeout(timer);
+
+  let remaining=(item.duration||240)-offsetSeconds;
+
+  if(remaining<=1) remaining=1;
+
+  reportNowPlaying(item,type,startedAt,item.duration||240);
+
+
+  function finishVideo(){
+
+    if(token!==window._hitTVPlaybackToken) return;
+
+    if(type==='LINEUP'){
+
+      let idx=lineup.findIndex(x=>
+        x._key===item._key || x.url===item.url
+      );
+
+      let nextIndex=idx>=0?(idx+1)%lineup.length:0;
+
+      let elapsedBeforeNext=0;
+
+      for(let i=0;i<nextIndex;i++){
+        elapsedBeforeNext+=lineup[i].duration||240;
+      }
+
+      // Advance the lineup to the next video.
+      liveStartedAt=Date.now()-elapsedBeforeNext*1000;
+
+    }
+
+    currentUrl='';
+    currentItem=null;
+
+    clearTimeout(timer);
+
+    blackScreenThen(function(){
+
+      if(type==='INSTANT LIVE'){
+
+        override=null;
+
+        db.ref('liveOverride').remove();
+
+      }
+
+      joinLive();
+
+    });
+
+  }
+
+
+  // YOUTUBE VIDEO
+
+  if(yt){
+
+    h.innerHTML=`
+      <div class="yt-zoom">
+        <div id="hitTVYouTubePlayer"
+          style="width:100%;height:100%">
+        </div>
+      </div>
+    `;
+
+    hitTVLoadYouTube(function(){
+
+      if(token!==window._hitTVPlaybackToken) return;
+
+      let player=new YT.Player('hitTVYouTubePlayer',{
+
+        width:'100%',
+        height:'100%',
+
+        videoId:yt,
+
+        playerVars:{
+          autoplay:1,
+          mute:soundOn?0:1,
+          controls:0,
+          disablekb:1,
+          fs:0,
+          modestbranding:1,
+          rel:0,
+          playsinline:1,
+          start:Math.floor(offsetSeconds)
+        },
+
+        events:{
+
+          onReady:function(event){
+
+            if(token!==window._hitTVPlaybackToken) return;
+
+            if(soundOn){
+              event.target.unMute();
+              event.target.setVolume(100);
+            }else{
+              event.target.mute();
+            }
+
+            event.target.playVideo();
+
+          },
+
+          onStateChange:function(event){
+
+            if(event.data===YT.PlayerState.ENDED){
+              finishVideo();
+            }
+
+          }
+
+        }
+
+      });
+
+      window.hitTVCurrentYTPlayer=player;
+
+    });
+
+    // Backup timer for scheduled lineup duration.
+    timer=setTimeout(finishVideo,remaining*1000);
+
+  }
+
+
+  // MP4 VIDEO
+
+  else{
+
+    h.innerHTML=`
+      <video
+        src="${item.url}"
+        autoplay
+        playsinline
+        preload="auto"
+        ${soundOn?'':'muted'}
+        style="width:100%;height:100%;object-fit:contain">
+      </video>
+    `;
+
+    currentVideo=h.querySelector('video');
+
+    currentVideo.onended=finishVideo;
+
+    currentVideo.addEventListener('loadedmetadata',function(){
+
+      if(token!==window._hitTVPlaybackToken) return;
+
+      try{
+        currentVideo.currentTime=offsetSeconds;
+      }catch(e){}
+
+    },{once:true});
+
+    if(soundOn){
+      currentVideo.muted=false;
+      currentVideo.volume=1;
+    }
+
+    currentVideo.play().catch(()=>{});
+
+    timer=setTimeout(finishVideo,remaining*1000);
+
+  }
+
+
+  let idx=lineup.findIndex(x=>x.url===item.url);
+
+  if(idx>=0){
+
+    let nxt=lineup[(idx+1)%lineup.length];
+
+    if(nxt){
+
+      document.getElementById('nextTitle').innerText=nxt.title;
+      document.getElementById('artistNext').innerText=nxt.title;
+
+    }
+
+  }
+
 }
+
+
+// ========================================
+// HIT TV INSTANT LIVE
+// ========================================
+
+function playOverride(){
+
+  if(!override) return;
+
+  document.getElementById('camBanner').style.display=
+    override.type==='camera'?'block':'none';
+
+  if(override.type==='camera'){
+
+    document.getElementById('npTitle').innerText='CAMERA LIVE - Hit TV by Inno';
+
+    document.getElementById('artistNow').innerText='CAMERA LIVE';
+
+    document.getElementById('noSignal').style.display='none';
+
+    document.getElementById('playerHolder').innerHTML=`
+      <div style="width:100%;height:100%;background:#111;
+      display:flex;align-items:center;justify-content:center;
+      text-align:center">
+
+        <div>
+          <div style="font-size:40px">📷</div>
+          <b>CAMERA LIVE</b>
+          <p style="font-size:13px;color:#aaa">
+            Hit TV by Inno is live with camera
+          </p>
+        </div>
+
+      </div>
+    `;
+
+    reportNowPlaying({
+      title:'CAMERA LIVE - Hit TV by Inno',
+      detail:'CAMERA LIVE'
+    },'CAMERA',override.startedAt||Date.now(),3600);
+
+    return;
+
+  }
+
+  let startedAt=override.startedAt||override.time||Date.now();
+
+  let elapsed=Math.floor((Date.now()-startedAt)/1000);
+
+  playItem({
+    title:override.title,
+    detail:override.detail||'INSTANT LIVE',
+    url:override.url,
+    duration:3600
+  },elapsed,'INSTANT LIVE',startedAt);
+
+}
+
+
+// ========================================
+// HIT TV PROGRAM FINISH
+// ========================================
+
+function playProgram(p,key){
+
+  if(progPlaying && progKey===key) return false;
+
+  let now=nowKampala();
+
+  let dur=parseInt(p.duration)||300;
+
+  let a=(p.startTime||'00:00').split(':');
+
+  let startMin=parseInt(a[0])*60+parseInt(a[1]);
+
+  let nowMin=now.getHours()*60+now.getMinutes();
+
+  let offset=(nowMin-startMin)*60+now.getSeconds();
+
+  if(offset<0) offset=0;
+
+  if(offset>=dur) return false;
+
+  progPlaying=true;
+  progKey=key;
+
+  let token=++window._hitTVPlaybackToken;
+
+  document.getElementById('camBanner').style.display='none';
+
+  document.getElementById('npTitle').innerText='PROGRAM: '+p.title;
+
+  document.getElementById('artistNow').innerText='PROGRAM: '+p.title;
+
+  let startedAt=Date.now()-offset*1000;
+
+  reportNowPlaying({
+    title:'PROGRAM: '+p.title,
+    detail:p.startTime+' • Program'
+  },'PROGRAM',startedAt,dur);
+
+  let h=document.getElementById('playerHolder');
+
+  let yt=getYTId(p.url);
+
+  document.getElementById('noSignal').style.display='none';
+
+  clearTimeout(timer);
+
+  if(progTimer) clearTimeout(progTimer);
+
+
+  function finishProgram(){
+
+    if(token!==window._hitTVPlaybackToken) return;
+
+    if(!progPlaying || progKey!==key) return;
+
+    progPlaying=false;
+    progKey=null;
+
+    currentUrl='';
+    currentItem=null;
+
+    window._progEndAt=0;
+
+    clearTimeout(timer);
+    clearTimeout(progTimer);
+
+    blackScreenThen(function(){
+
+      db.ref('programs/'+key).remove();
+
+      joinLive();
+
+    });
+
+  }
+
+
+  if(yt){
+
+    h.innerHTML=`
+      <div class="yt-zoom">
+        <div id="hitTVProgramPlayer"
+        style="width:100%;height:100%">
+        </div>
+      </div>
+    `;
+
+    hitTVLoadYouTube(function(){
+
+      if(token!==window._hitTVPlaybackToken) return;
+
+      new YT.Player('hitTVProgramPlayer',{
+
+        width:'100%',
+        height:'100%',
+
+        videoId:yt,
+
+        playerVars:{
+          autoplay:1,
+          mute:soundOn?0:1,
+          controls:0,
+          disablekb:1,
+          fs:0,
+          modestbranding:1,
+          rel:0,
+          playsinline:1,
+          start:Math.floor(offset)
+        },
+
+        events:{
+
+          onReady:function(event){
+
+            if(token!==window._hitTVPlaybackToken) return;
+
+            if(soundOn){
+              event.target.unMute();
+              event.target.setVolume(100);
+            }else{
+              event.target.mute();
+            }
+
+            event.target.playVideo();
+
+          },
+
+          onStateChange:function(event){
+
+            if(event.data===YT.PlayerState.ENDED){
+              finishProgram();
+            }
+
+          }
+
+        }
+
+      });
+
+    });
+
+  }else{
+
+    h.innerHTML=`
+      <video
+        src="${p.url}"
+        autoplay
+        playsinline
+        preload="auto"
+        ${soundOn?'':'muted'}
+        style="width:100%;height:100%;object-fit:contain">
+      </video>
+    `;
+
+    currentVideo=h.querySelector('video');
+
+    currentVideo.onended=finishProgram;
+
+    currentVideo.addEventListener('loadedmetadata',function(){
+
+      if(token!==window._hitTVPlaybackToken) return;
+
+      try{
+        currentVideo.currentTime=offset;
+      }catch(e){}
+
+    },{once:true});
+
+    currentVideo.play().catch(()=>{});
+
+  }
+
+  currentUrl=p.url;
+
+  currentItem={
+    title:p.title,
+    url:p.url
+  };
+
+  // Scheduled end backup.
+  window._progEndAt=Date.now()+(dur-offset)*1000;
+
+  progTimer=setTimeout(
+    finishProgram,
+    (dur-offset)*1000
+  );
+
+  return true;
+
+}
+
+
+// ========================================
+// HIT TV PROGRAM CHECKER
+// ========================================
+
+function checkProgram(){
+
+  if(progPlaying || override || window.blacking) return;
+
+  let now=nowKampala();
+
+  let found=false;
+
+  Object.keys(programs).forEach(k=>{
+
+    if(found) return;
+
+    let p=programs[k];
+
+    if(!p || !p.startTime || !p.url) return;
+
+    let a=p.startTime.split(':');
+
+    let startMin=parseInt(a[0])*60+parseInt(a[1]);
+
+    let nowMin=now.getHours()*60+now.getMinutes();
+
+    let dur=parseInt(p.duration)||300;
+
+    let passed=(nowMin-startMin)*60+now.getSeconds();
+
+    if(passed>=0 && passed<dur){
+
+      if(playProgram(p,k)){
+        found=true;
+      }
+
+    }
+
+  });
+
+  }
 function nowKampala(){return new Date(new Date().toLocaleString("en-US",{timeZone:"Africa/Kampala"}));}
 function playProgram(p,key){
   if(progPlaying&&progKey===key) return false;
