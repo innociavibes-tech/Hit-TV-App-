@@ -102,45 +102,36 @@ function toggleWhite(){let a=document.getElementById('app');a.classList.remove('
 function toggleDarkBlue(){let a=document.getElementById('app');a.classList.remove('white');document.getElementById('tongoWhite').classList.remove('on');a.classList.toggle('darkblue');document.getElementById('tongoDarkBlue').classList.toggle('on');}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
-<!-- ========================================
-HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
-======================================== 
+<!-- HIT TV PLAYER-ONLY BLACK TRANSITION --><style>
 #hitTVBlackScreen {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #000000;
+  background: #000;
   z-index: 999999;
   display: none;
   pointer-events: none;
 }
+</style><script>
 (function(){
-
   window.blacking = false;
-  window._hitTVPlaybackToken = 0;
 
-  let blackTimer = null;
+  var blackTimer = null;
 
   function createBlackScreen(){
-
-    const holder = document.getElementById('playerHolder');
-
+    var holder = document.getElementById('playerHolder');
     if(!holder) return null;
 
-    let screen = document.getElementById('hitTVBlackScreen');
+    var screen = document.getElementById('hitTVBlackScreen');
 
     if(!screen){
-
-      const position = getComputedStyle(holder).position;
-
-      if(position === 'static'){
+      if(getComputedStyle(holder).position === 'static'){
         holder.style.position = 'relative';
       }
 
       screen = document.createElement('div');
       screen.id = 'hitTVBlackScreen';
-
       holder.appendChild(screen);
     }
 
@@ -148,63 +139,71 @@ HIT TV PROFESSIONAL PLAYER-ONLY BLACK TRANSITION
   }
 
   window.blackScreenThen = function(callback){
+    var screen = createBlackScreen();
 
-    const holder = document.getElementById('playerHolder');
-
-    if(!holder){
+    if(!screen){
       if(typeof callback === 'function') callback();
       return;
     }
 
-    const screen = createBlackScreen();
-
-    if(!screen) return;
-
     clearTimeout(blackTimer);
 
     window.blacking = true;
-    window._hitTVPlaybackToken++;
-
     screen.style.display = 'block';
 
-    // Stop previous video content.
-    holder.querySelectorAll('video').forEach(function(video){
-      try {
-        video.pause();
-      } catch(e){}
-    });
-
-    window.currentVideo = null;
-
     blackTimer = setTimeout(function(){
-
       screen.style.display = 'none';
-
       window.blacking = false;
 
-<!-- HIT TV YOUTUBE API - CLEAN -->
+      if(typeof callback === 'function'){
+        callback();
+      }
+    }, 2000);
+  };
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', createBlackScreen);
+  }else{
+    createBlackScreen();
+  }
+
+  console.log('HIT TV BLACK TRANSITION READY');
+})();
+  - HIT TV YOUTUBE API - SAFE 
 (function(){
   window._hitTVYTQueue = window._hitTVYTQueue || [];
 
   window.hitTVLoadYouTube = function(callback){
-    if(window.YT && window.YT.Player){ callback(); return; }
+    if(window.YT && window.YT.Player){
+      if(typeof callback === 'function') callback();
+      return;
+    }
+
     window._hitTVYTQueue.push(callback);
+
     if(window._hitTVYTLoading) return;
+
     window._hitTVYTLoading = true;
 
-    var old = window.onYouTubeIframeAPIReady;
+    var oldCallback = window.onYouTubeIframeAPIReady;
+
     window.onYouTubeIframeAPIReady = function(){
-      if(typeof old === 'function'){ try{ old(); }catch(e){} }
-      var q = window._hitTVYTQueue.splice(0);
-      q.forEach(function(fn){ try{ fn(); }catch(e){} });
+      if(typeof oldCallback === 'function'){
+        try{ oldCallback(); }catch(e){}
+      }
+
+      var queue = window._hitTVYTQueue.splice(0);
+
+      queue.forEach(function(fn){
+        try{ fn(); }catch(e){}
+      });
     };
 
-    var s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(s);
+    var script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(script);
   };
 })();
-
   // ========================================
 // HIT TV LINEUP PLAYER
 // ========================================
