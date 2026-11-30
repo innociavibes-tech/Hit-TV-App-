@@ -798,6 +798,102 @@ enableSound=function(){
 window.hitStartListeners=hitStartListeners;
 
 })();
+  /* =========================================
+   HIT TV FIX - ONLY 3 THINGS
+   1. Header Hit TV by Inno
+   2. Rotate Button Under Player
+   3. YouTube Zoom - No Controls / No Captions
+========================================= */
+(function(){
+
+/* --- 1. HEADER - HIT TV BY INNO --- */
+const fixCSS=document.createElement('style');
+fixCSS.textContent=`
+.head, .head2, header{
+ display:flex!important; visibility:visible!important; opacity:1!important;
+}
+#hitHeaderFix{
+ display:flex; align-items:center; justify-content:space-between;
+ width:100%; padding:10px 12px 6px; background:#000;
+}
+#hitHeaderFix b{ font-size:18px; color:#fff; }
+#hitHeaderFix b span{ color:#0047ff; font-size:12px; }
+#hitHeaderFix button{
+ background:#111; color:#fff; border:0; border-radius:20px;
+ padding:8px 14px; font-weight:700;
+}
+/* --- 3. YOUTUBE ZOOM - STRONG ZOOM, NO CONTROLS / CAPTIONS --- */
+#liveBox, #playerHolder{ overflow:hidden!important; background:#000!important; }
+#ytPlayerFrame{ width:100%!important; height:100%!important; overflow:hidden!important; }
+#ytPlayerFrame iframe{
+ width:100%!important; height:100%!important;
+ transform:scale(1.55) translateY(-3%)!important;
+ transform-origin:center center!important;
+ pointer-events:none!important;
+}
+#playerHolder video{ object-fit:cover!important; }
+`;
+document.head.appendChild(fixCSS);
+
+// Bring back header if it disappeared
+let head=document.querySelector('.head2')||document.querySelector('.head')||document.querySelector('header');
+if(!head){
+ head=document.createElement('div');
+ head.id='hitHeaderFix';
+ head.innerHTML='<b>Hit TV <span>by Inno</span></b><button onclick="document.getElementById(\'hitSettings\').classList.add(\'open\')">Settings</button>';
+ document.body.prepend(head);
+}else{
+ // Make sure Hit TV by Inno text is there
+ if(!head.textContent.includes('Hit TV')){
+  let t=document.createElement('b');
+  t.innerHTML='Hit TV <span style="color:#0047ff;font-size:12px">by Inno</span>';
+  head.prepend(t);
+ }
+ // Make sure Settings button is there
+ if(!head.textContent.includes('Settings')){
+  let b=document.createElement('button');
+  b.id='hitSettingsButton';
+  b.textContent='Settings';
+  b.onclick=()=>document.getElementById('hitSettings').classList.add('open');
+  head.appendChild(b);
+ }
+}
+
+/* --- 2. ROTATE BUTTON UNDER PLAYER - MAKE IT WORK --- */
+function hitFindRotateBtn(){
+ // Find the orange Rotate button from your screenshot
+ const all=[...document.querySelectorAll('button, div, a')];
+ return all.find(el=>el.textContent.trim().toLowerCase()==='rotate' || el.textContent.includes('Rotate'));
+}
+
+function hitDoRotate(){
+ // Use the same rotate from before if it exists
+ if(typeof hitRotate==='function'){ hitRotate(); return; }
+ // Fallback - rotate liveBox directly
+ const box=document.getElementById('liveBox');
+ if(box) box.classList.toggle('hit-rotated');
+ const rb=document.getElementById('hitReturnRotate');
+ if(rb) rb.style.display=box && box.classList.contains('hit-rotated') ? 'block' : 'none';
+}
+
+// Hook it every 1 sec, because buttons are created later
+setInterval(()=>{
+ const btn=hitFindRotateBtn();
+ if(btn && !btn.dataset.hitFixed){
+  btn.dataset.hitFixed='1';
+  btn.style.cursor='pointer';
+  btn.onclick=(e)=>{ e.preventDefault(); e.stopPropagation(); hitDoRotate(); };
+  btn.addEventListener('click',(e)=>{ e.preventDefault(); e.stopPropagation(); hitDoRotate(); });
+ }
+ // Also hook RETURN button
+ const ret=document.getElementById('hitReturnRotate');
+ if(ret && !ret.dataset.hitFixed){
+  ret.dataset.hitFixed='1';
+  ret.onclick=hitDoRotate;
+ }
+},1000);
+
+})();
   
 </script>
 </body>
