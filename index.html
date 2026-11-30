@@ -228,6 +228,701 @@ function sendComment(){const text=$('commentInput').value.trim();if(!text)return
 function sendRequest(){const name=$('reqName').value.trim(),song=$('reqSong').value.trim(),phone=$('reqPhone').value.trim(),link=$('reqLink').value.trim();if(!name||!song)return alert('Enter artist name and song/request.');if(!db||!connected)return alert('You are offline.');db.ref('requests').push({name:name,song:song,phone:phone,link:link,userId:userId,time:Date.now()}).then(()=>{$('reqMsg').textContent='Request sent to Hit TV Admin.';['reqName','reqSong','reqPhone','reqLink'].forEach(id=>$(id).value='');}).catch(()=>{$('reqMsg').textContent='Could not submit. Check database permissions.';});}
 document.addEventListener('click',()=>{if(muted)enableSound();},{once:true});
 if(db)listenData();else setNoSignal('Unable to connect to Firebase.');
+/* =========================================
+   HIT TV VIEWER UPGRADE
+   Welcome, Settings, Shared Playback,
+   Player Rotation, Black Transitions
+========================================= */
+
+(function(){
+
+const upgradeCSS = document.createElement('style');
+upgradeCSS.textContent = `
+#connectionBar{display:none!important}
+
+#hitWelcome{
+ position:fixed;inset:0;z-index:99999;
+ background:linear-gradient(145deg,#001b70,#0047ff,#001044);
+ display:flex;align-items:center;justify-content:center;
+ padding:25px;text-align:center;
+}
+.welcome-content{width:100%;max-width:400px}
+.welcome-logo{font-size:48px;font-weight:900;margin-bottom:15px}
+.welcome-logo span{color:#8db5ff}
+.welcome-content h1{font-size:27px;margin-bottom:10px}
+.welcome-content p{color:#d4e1ff;font-size:14px;margin-bottom:30px}
+.welcome-content input{
+ background:#fff;color:#111;border:0;
+ padding:16px;border-radius:10px;font-size:15px;
+}
+.welcome-content button{
+ width:100%;padding:16px;margin-top:12px;
+ border:0;border-radius:10px;background:#fff;
+ color:#0035bd;font-weight:900;font-size:15px;
+}
+
+#hitSettingsButton{
+ background:#003dff;color:white;border:0;
+ border-radius:50%;width:38px;height:38px;
+ font-size:20px;cursor:pointer;
+}
+
+#hitSettings{
+ display:none;position:fixed;inset:0;
+ background:#000c;z-index:100000;
+ align-items:flex-end;justify-content:center;
+}
+#hitSettings.open{display:flex}
+.hit-settings-box{
+ background:#151515;width:100%;max-width:560px;
+ border-radius:20px 20px 0 0;padding:22px;
+}
+.hit-setting-row{
+ display:flex;align-items:center;
+ justify-content:space-between;
+ padding:16px 0;border-bottom:1px solid #333;
+}
+.hit-toggle{
+ width:52px;height:28px;border-radius:30px;
+ background:#555;position:relative;cursor:pointer;
+}
+.hit-toggle:after{
+ content:"";position:absolute;top:3px;left:3px;
+ width:22px;height:22px;background:white;
+ border-radius:50%;transition:.2s;
+}
+.hit-toggle.on{background:#064cff}
+.hit-toggle.on:after{left:27px}
+
+#hitBlackScreen{
+ position:absolute;inset:0;background:#000;
+ z-index:20;display:flex;align-items:center;
+ justify-content:center;color:#fff;
+ font-size:12px;letter-spacing:2px;
+ font-weight:bold;pointer-events:none;
+ opacity:0;transition:opacity .15s;
+}
+#hitBlackScreen.visible{opacity:1}
+
+#liveBox.hit-rotated{
+ position:fixed!important;
+ z-index:99990!important;
+ width:100vh!important;
+ height:100vw!important;
+ max-width:none!important;
+ aspect-ratio:auto!important;
+ top:50%!important;
+ left:50%!important;
+ transform:translate(-50%,-50%) rotate(90deg)!important;
+ margin:0!important;
+ border-radius:0!important;
+}
+#liveBox.hit-rotated #playerHolder{
+ width:100%;height:100%;
+}
+#hitReturnRotate{
+ display:none;position:fixed;z-index:99999;
+ top:12px;right:12px;background:#003dff;
+ color:#fff;border:0;border-radius:10px;
+ padding:12px;font-weight:bold;
+}
+#liveBox.hit-rotated~#hitReturnRotate{display:block}
+
+#app.hit-white{background:#f5f5f5!important;color:#111!important}
+#app.hit-white .card,#app.hit-white .box,
+#app.hit-white .gbtn,#app.hit-white .aItem{
+ background:#fff!important;color:#111!important;
+ border-color:#ddd!important;
+}
+#app.hit-white .bottom{background:#fff!important}
+#app.hit-white input{background:#eee!important;color:#111!important}
+
+#app.hit-dark{background:#000!important;color:#fff!important}
+#app.hit-dark .card,#app.hit-dark .box,
+#app.hit-dark .gbtn,#app.hit-dark .aItem{
+ background:#101010!important;color:#fff!important;
+}
+`;
+document.head.appendChild(upgradeCSS);
+
+
+/* WELCOME PAGE */
+
+const welcome=document.createElement('div');
+welcome.id='hitWelcome';
+welcome.innerHTML=`
+ <div class="welcome-content">
+  <div class="welcome-logo">HIT <span>TV</span></div>
+  <h1>WELCOME TO HIT TV</h1>
+  <p>Your entertainment station is ready.<br>Enter your name and start watching.</p>
+  <input id="hitRegisterName" maxlength="40"
+   placeholder="Enter your name">
+  <button id="hitStartWatching">START WATCHING</button>
+ </div>`;
+document.body.appendChild(welcome);
+
+const savedName=localStorage.getItem('hitTV_userName');
+if(savedName)document.getElementById('hitRegisterName').value=savedName;
+
+
+/* SETTINGS BUTTON */
+
+const header=document.querySelector('.head2');
+if(header){
+ const settingsButton=document.createElement('button');
+ settingsButton.id='hitSettingsButton';
+ settingsButton.innerHTML='⚙';
+ settingsButton.onclick=()=>document.getElementById('hitSettings').classList.add('open');
+ header.appendChild(settingsButton);
+}
+
+
+/* SETTINGS PANEL */
+
+const settings=document.createElement('div');
+settings.id='hitSettings';
+settings.innerHTML=`
+ <div class="hit-settings-box">
+  <h2 style="margin-bottom:12px">HIT TV SETTINGS</h2>
+
+  <div class="hit-setting-row">
+   <span>☀ White Mode</span>
+   <div class="hit-toggle" id="hitWhiteToggle"></div>
+  </div>
+
+  <div class="hit-setting-row">
+   <span>🌙 Dark Mode</span>
+   <div class="hit-toggle on" id="hitDarkToggle"></div>
+  </div>
+
+  <div class="hit-setting-row">
+   <span>↻ Rotate Player</span>
+   <div class="hit-toggle" id="hitRotateToggle"></div>
+  </div>
+
+  <button class="sendBtn" id="hitCloseSettings">DONE</button>
+ </div>`;
+document.body.appendChild(settings);
+
+settings.addEventListener('click',e=>{
+ if(e.target===settings)settings.classList.remove('open');
+});
+document.getElementById('hitCloseSettings').onclick=()=>{
+ settings.classList.remove('open');
+};
+
+
+/* PLAYER BLACK TRANSITION */
+
+const black=document.createElement('div');
+black.id='hitBlackScreen';
+black.textContent='HIT TV';
+document.getElementById('liveBox').appendChild(black);
+
+const returnButton=document.createElement('button');
+returnButton.id='hitReturnRotate';
+returnButton.textContent='↩ RETURN TO NORMAL';
+document.body.appendChild(returnButton);
+
+let hitRotated=false;
+let hitWhite=false;
+
+function hitTransition(){
+ black.classList.add('visible');
+ setTimeout(()=>black.classList.remove('visible'),1100);
+}
+
+function hitRotate(){
+ hitRotated=!hitRotated;
+ document.getElementById('liveBox')
+  .classList.toggle('hit-rotated',hitRotated);
+ document.getElementById('hitRotateToggle')
+  .classList.toggle('on',hitRotated);
+ returnButton.style.display=hitRotated?'block':'none';
+}
+
+returnButton.onclick=hitRotate;
+
+document.getElementById('hitRotateToggle').onclick=hitRotate;
+
+document.getElementById('hitWhiteToggle').onclick=()=>{
+ hitWhite=!hitWhite;
+ document.getElementById('app').classList.toggle('hit-white',hitWhite);
+ document.getElementById('app').classList.toggle('hit-dark',!hitWhite);
+ document.getElementById('hitWhiteToggle').classList.toggle('on',hitWhite);
+ document.getElementById('hitDarkToggle').classList.toggle('on',!hitWhite);
+};
+
+document.getElementById('hitDarkToggle').onclick=()=>{
+ hitWhite=false;
+ document.getElementById('app').classList.remove('hit-white');
+ document.getElementById('app').classList.add('hit-dark');
+ document.getElementById('hitWhiteToggle').classList.remove('on');
+ document.getElementById('hitDarkToggle').classList.add('on');
+};
+
+
+/* SOUND AND REGISTRATION */
+
+let hitRegistered=false;
+
+document.getElementById('hitStartWatching').onclick=()=>{
+ const name=document.getElementById('hitRegisterName').value.trim();
+ if(!name){
+  alert('Please enter your name.');
+  return;
+ }
+
+ userName=name;
+ localStorage.setItem('hitTV_userName',name);
+ hitRegistered=true;
+ welcome.style.display='none';
+
+ if(typeof enableSound==='function')enableSound();
+
+ if(db){
+  const data={
+   name:name,
+   displayName:name,
+   online:true,
+   lastSeen:Date.now()
+  };
+  db.ref('users/'+userId).update(data);
+  db.ref('viewers/'+userId).update(data);
+ }
+
+ hitTransition();
+
+ if(db)hitStartListeners();
+};
+
+
+/* SHARED STATION CLOCK */
+
+let hitServerOffset=0;
+let hitLineupSignature='';
+let hitCurrentKey='';
+let hitLastSync=0;
+let hitSyncTimer=null;
+let hitStarted=false;
+
+if(db){
+ db.ref('.info/serverTimeOffset').on('value',s=>{
+  hitServerOffset=Number(s.val())||0;
+ });
+}
+
+function hitServerNow(){
+ return Date.now()+hitServerOffset;
+}
+
+function hitDuration(item){
+ let d=Number(item.duration);
+ return d>0?d:240;
+}
+
+function hitSortedLineup(){
+ return Object.keys(lineup||{})
+  .map(k=>({key:k,...lineup[k]}))
+  .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+}
+
+/*
+ All viewers calculate the same lineup position
+ using Firebase server time. This means a new
+ viewer joins the current video position.
+*/
+
+function hitGetLineupPosition(){
+ const list=hitSortedLineup();
+ if(!list.length)return null;
+
+ let total=0;
+ list.forEach(item=>total+=hitDuration(item));
+
+ const stationEpoch=Date.UTC(2026,0,1,0,0,0);
+ let elapsed=((hitServerNow()-stationEpoch)/1000)%total;
+ if(elapsed<0)elapsed+=total;
+
+ for(const item of list){
+  const duration=hitDuration(item);
+  if(elapsed<duration){
+   return {
+    item:item,
+    offset:elapsed
+   };
+  }
+  elapsed-=duration;
+ }
+ return {item:list[0],offset:0};
+}
+
+
+/* SCHEDULED PROGRAM CLOCK */
+
+function hitGetProgram(){
+ const now=new Date(hitServerNow());
+ const minute=now.getHours()*60+now.getMinutes();
+ const seconds=now.getSeconds();
+
+ const list=Object.keys(programs||{}).map(k=>({
+  key:k,...programs[k]
+ }));
+
+ for(const p of list){
+  if(!p.startTime||!p.url)continue;
+
+  const parts=String(p.startTime).split(':');
+  if(parts.length<2)continue;
+
+  const start=(Number(parts[0])*60)+Number(parts[1]);
+  const duration=Number(p.duration)||1800;
+  const elapsed=(minute-start)*60+seconds;
+
+  if(elapsed>=0&&elapsed<duration){
+   return {item:p,offset:elapsed};
+  }
+ }
+ return null;
+}
+
+
+/* YOUTUBE AND VIDEO PLAYER */
+
+function hitYouTubeId(url){
+ const match=String(url||'').match(
+  /(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+ );
+ return match?match[1]:null;
+}
+
+function hitMediaUrl(url){
+ return /\.(mp4|webm|ogg|mp3|m4a|aac)(?:[?#].*)?$/i.test(url||'');
+}
+
+playItem=async function(item,kind,startedAt,offset){
+ if(!item||!item.url)return;
+
+ const url=item.url;
+ const key=item.key||url;
+
+ if(hitCurrentKey===key&&currentSourceUrl===url){
+  hitSeekIfNeeded(offset||0);
+  return;
+ }
+
+ hitCurrentKey=key;
+ hitTransition();
+
+ clearPlayer();
+
+ currentItem=item;
+ currentKind=kind;
+ currentSourceUrl=url;
+ currentStartedAt=startedAt||Date.now();
+
+ $('npTitle').textContent=item.title||'Hit TV';
+ $('artistNow').textContent=item.title||'Hit TV';
+
+ setNoSignal('Starting broadcast…');
+
+ const token=playToken;
+ const ytId=hitYouTubeId(url);
+
+ if(ytId){
+  try{
+   await loadYouTubeApi();
+   if(token!==playToken)return;
+
+   const frame=document.createElement('div');
+   frame.id='ytPlayerFrame';
+   frame.style.cssText='width:100%;height:100%';
+   $('playerHolder').appendChild(frame);
+
+   ytPlayer=new YT.Player('ytPlayerFrame',{
+    videoId:ytId,
+    width:'100%',
+    height:'100%',
+    playerVars:{
+     autoplay:1,
+     controls:0,
+     disablekb:1,
+     playsinline:1,
+     rel:0,
+     modestbranding:1,
+     iv_load_policy:3,
+     start:Math.floor(offset||0)
+    },
+    events:{
+     onReady:e=>{
+      if(token!==playToken)return;
+      ytReady=true;
+      if(muted){
+       e.target.mute();
+      }else{
+       e.target.unMute();
+       e.target.setVolume(100);
+      }
+      if(offset>0)e.target.seekTo(offset,true);
+      e.target.playVideo();
+      setTimeout(()=>setNoSignal('',false),1200);
+     },
+     onStateChange:e=>{
+      if(e.data===YT.PlayerState.ENDED){
+       hitTransition();
+      }
+     },
+     onError:()=>{
+      setNoSignal('Unable to play this YouTube video.');
+     }
+    }
+   });
+  }catch(e){
+   setNoSignal('YouTube could not load.');
+  }
+ }else if(hitMediaUrl(url)){
+  const v=document.createElement('video');
+  v.src=url;
+  v.autoplay=true;
+  v.playsInline=true;
+  v.controls=false;
+  v.muted=muted;
+  v.preload='auto';
+  v.style.cssText='width:100%;height:100%;object-fit:contain';
+  $('playerHolder').appendChild(v);
+  playerEl=v;
+
+  v.addEventListener('playing',()=>{
+   setTimeout(()=>setNoSignal('',false),1000);
+  });
+
+  v.addEventListener('ended',hitTransition);
+
+  v.addEventListener('error',()=>{
+   setNoSignal('Unable to load this video.');
+  });
+
+  try{
+   if(offset>0)v.currentTime=offset;
+   await v.play();
+  }catch(e){
+   setNoSignal('Tap the screen to start playback.');
+  }
+ }else{
+  setNoSignal('Unsupported video link.');
+ }
+};
+
+
+/* CORRECT VIDEO POSITION FOR JOINING VIEWERS */
+
+function hitSeekIfNeeded(offset){
+ if(!Number.isFinite(offset)||offset<0)return;
+
+ if(playerEl&&playerEl.tagName==='VIDEO'){
+  if(Math.abs(playerEl.currentTime-offset)>5){
+   try{playerEl.currentTime=offset;}catch(e){}
+  }
+ }
+
+ if(ytPlayer&&ytReady){
+  try{
+   if(Math.abs(ytPlayer.getCurrentTime()-offset)>5){
+    ytPlayer.seekTo(offset,true);
+   }
+  }catch(e){}
+ }
+}
+
+
+/* SHARED PLAYBACK PRIORITY:
+   INSTANT LIVE > PROGRAM > LINEUP
+*/
+
+syncPlayback=function(){
+ if(!hitStarted||!hitRegistered)return;
+
+ if(overrideData&&overrideData.url){
+  const elapsed=Math.max(0,(hitServerNow()-(Number(overrideData.startedAt)||hitServerNow()))/1000);
+
+  if(currentKind!=='OVERRIDE'||currentSourceUrl!==overrideData.url){
+   activeProgramKey=null;
+   $('camBanner').style.display='none';
+   playItem(overrideData,'OVERRIDE',overrideData.startedAt,elapsed);
+  }else{
+   hitSeekIfNeeded(elapsed);
+  }
+  return;
+ }
+
+ if(overrideData&&overrideData.type==='camera'){
+  clearPlayer();
+  $('camBanner').style.display='block';
+  setNoSignal('Camera streaming connection required.');
+  return;
+ }
+
+ $('camBanner').style.display='none';
+
+ const program=hitGetProgram();
+
+ if(program){
+  if(currentKind!=='PROGRAM'||currentItem?.key!==program.item.key){
+   activeProgramKey=program.item.key;
+   playItem(program.item,'PROGRAM',hitServerNow()-program.offset*1000,program.offset);
+  }else{
+   hitSeekIfNeeded(program.offset);
+  }
+  return;
+ }
+
+ activeProgramKey=null;
+
+ const position=hitGetLineupPosition();
+ if(!position){
+  setNoSignal('Waiting for the Admin to add videos.');
+  return;
+ }
+
+ if(currentKind!=='LINEUP'||currentItem?.key!==position.item.key){
+  playItem(position.item,'LINEUP',hitServerNow()-position.offset*1000,position.offset);
+ }else{
+  hitSeekIfNeeded(position.offset);
+ }
+};
+
+
+/* FIREBASE LISTENERS */
+
+function hitStartListeners(){
+ if(!db)return;
+
+ db.ref('lineup').on('value',s=>{
+  lineup=s.val()||{};
+  updateNext();
+  hitLineupSignature=JSON.stringify(lineup);
+  syncPlayback();
+ });
+
+ db.ref('programs').on('value',s=>{
+  programs=s.val()||{};
+  syncPlayback();
+ });
+
+ db.ref('liveOverride').on('value',s=>{
+  overrideData=s.val()||null;
+  syncPlayback();
+ });
+
+ db.ref('nowPlaying').on('value',s=>{
+  nowData=s.val()||null;
+ });
+
+ db.ref('audioStreams').on('value',s=>{
+  audioData=s.val()||{};
+  renderAudio();
+ });
+
+ db.ref('ticker').on('value',s=>{
+  $('tickerText').textContent=s.val()?.text||'Welcome to Hit TV';
+ });
+
+ db.ref('notification').on('value',s=>{
+  const n=s.val();
+  $('notifBar').style.display=n?.text?'block':'none';
+  $('notifBar').textContent=n?.text||'';
+  $('notifPage').textContent=n?.text||'No new notifications.';
+ });
+
+ db.ref('control').on('value',s=>{
+  const c=s.val();
+  if(!c)return;
+
+  const stamp=c.timestamp||c.commandId||'';
+  const command=c.action+'_'+stamp;
+
+  if(!stamp)return;
+
+  if(command===window.hitLastCommand)return;
+  window.hitLastCommand=command;
+
+  if(c.action==='next'){
+   const list=hitSortedLineup();
+   if(!list.length)return;
+   const index=list.findIndex(x=>x.key===currentItem?.key);
+   const next=list[(index+1)%list.length];
+   playItem(next,'LINEUP',hitServerNow(),0);
+  }
+
+  if(c.action==='restart'){
+   const pos=hitGetLineupPosition();
+   if(pos)playItem(pos.item,'LINEUP',hitServerNow(),0);
+  }
+
+  if(c.action==='stopProgram'){
+   activeProgramKey=null;
+   syncPlayback();
+  }
+ });
+
+ if(hitSyncTimer)clearInterval(hitSyncTimer);
+ hitSyncTimer=setInterval(()=>{
+  syncPlayback();
+  updateNext();
+ },3000);
+}
+
+
+/* REPLACE OLD LISTENER STARTUP */
+
+listenData=function(){
+ if(!db)return;
+ // Wait for the viewer to press START WATCHING.
+};
+
+
+/* SOUND */
+
+enableSound=function(){
+ muted=false;
+ $('soundStatus').textContent='ON';
+
+ if(playerEl){
+  playerEl.muted=false;
+  playerEl.volume=1;
+  playerEl.play().catch(()=>{});
+ }
+
+ if(ytPlayer&&ytReady){
+  try{
+   ytPlayer.unMute();
+   ytPlayer.setVolume(100);
+  }catch(e){}
+ }
+};
+
+
+/* SPEED OPTIMIZATION */
+
+[
+ 'https://www.youtube.com',
+ 'https://www.youtube-nocookie.com',
+ 'https://i.ytimg.com',
+ 'https://www.gstatic.com'
+].forEach(url=>{
+ const link=document.createElement('link');
+ link.rel='preconnect';
+ link.href=url;
+ link.crossOrigin='anonymous';
+ document.head.appendChild(link);
+});
+
+
+/* START WATCHING */
+
+window.hitStartListeners=hitStartListeners;
+
+})();
 </script>
 </body>
 </html>
