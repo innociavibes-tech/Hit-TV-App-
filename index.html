@@ -19,15 +19,15 @@ button{cursor:pointer;border:0}
 .head2{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
 .head2 b{font-size:19px} .head2 b span{color:#0047ff;font-size:12px}
 .head2 button{background:#1a1a1a;color:#fff;padding:8px 14px;border-radius:20px;font-weight:700}
-.topIcons{display:flex;gap:10px;padding:0 12px 8px;font-size:20px}
+.topIcons{display:none!important}
 #notifBar{background:#ff7a00;border-radius:10px;margin:0 12px;padding:12px;text-align:center;font-weight:700;font-size:13px}
 .liveRow{display:flex;align-items:center;justify-content:space-between;padding:12px;gap:8px;font-weight:700;font-size:13px}
 .liveRow .pill{background:#111;border-radius:20px;padding:8px 10px}
 #soundBtn{background:#003dff;color:#fff;padding:10px 12px;border-radius:20px;font-weight:800}
 #liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;height:62vw;min-height:300px;max-height:520px;background:#000;border-radius:12px;overflow:hidden}
 #playerHolder{width:100%;height:100%;overflow:hidden;background:#000;position:relative}
-#ytPlayerFrame,#ytPlayerFrame iframe{width:100%;height:100%;border:0}
-#ytPlayerFrame iframe{transform:scale(1.55) translateY(-3%)!important;transform-origin:center!important;pointer-events:none!important}
+#ytPlayerFrame{width:100%!important;height:100%!important;overflow:hidden!important;position:absolute!important;inset:0!important}
+#ytPlayerFrame iframe{width:100%!important;height:100%!important;border:0;transform:scale(2.1) translateY(0%)!important;transform-origin:center center!important;pointer-events:none!important;min-height:100%!important}
 #playerHolder video{width:100%;height:100%;object-fit:cover}
 #hitBlackScreen{position:absolute;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:4px;opacity:0;transition:.15s;pointer-events:none}
 #hitBlackScreen.visible{opacity:1}
@@ -64,7 +64,6 @@ button{cursor:pointer;border:0}
 <div id="hitWelcome"><div class="welcome-content"><div class="welcome-logo">HIT <span>TV</span></div><h1>WELCOME TO HIT TV</h1><p>Your entertainment station is ready.<br>Enter your name and start watching.</p><input id="hitRegisterName" maxlength="40" placeholder="Enter your name"><button id="hitStartWatching">START WATCHING</button></div></div>
 
 <div class="head2"><b>Hit TV <span>by Inno</span></b><button id="hitSettingsButton">Settings</button></div>
-<div class="topIcons"><span>←</span><span style="margin-left:auto">↗ ☆ ⋮</span></div>
 
 <div id="pageHome" class="page active">
 <div id="notifBar">🔔 Hi viewers thanks for watching hit TV App</div>
@@ -106,7 +105,6 @@ button{cursor:pointer;border:0}
 </div>
 
 <script>
-// ===== YOUR CONFIG - EDITED IN =====
 const firebaseConfig={
  apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQJ5qdCes",
  authDomain:"hit-tv-app-40fb9.firebaseapp.com",
@@ -219,6 +217,10 @@ function hitStartListeners(){
  db.ref('control').on('value',s=>{const c=s.val(); if(!c) return; const stamp=c.timestamp||c.commandId||''; if(!stamp||(c.action+'_'+stamp)===window.hitLastCommand) return; window.hitLastCommand=c.action+'_'+stamp; if(c.action==='next'){const l=hitSortedLineup(); if(!l.length)return; const i=l.findIndex(x=>x.key===currentItem?.key); hitTransition(()=>playItem(l[(i+1)%l.length],'LINEUP',hitServerNow(),0))} if(c.action==='restart'){const p=hitGetLineupPosition(); if(p) hitTransition(()=>playItem(p.item,'LINEUP',hitServerNow(),0))}});
  db.ref('comments').on('value',s=>{const c=s.val()||{}; $('commentList').innerHTML=Object.keys(c).slice(-5).map(k=>`<div class="listItem">${c[k].name||'Viewer'}: ${c[k].text||''}</div>`).join('')});
  setInterval(()=>{syncPlayback(); updateNext();},3000);
+ setInterval(()=>{
+   var f=document.querySelector('#ytPlayerFrame iframe');
+   if(f){ f.style.transform='scale(2.1) translateY(0%)'; f.style.pointerEvents='none'; }
+ },1000);
 }
 function sendComment(){
  const t=$('commentInput').value.trim(); if(!t) return;
@@ -228,6 +230,4 @@ function downloadCurrent(type){
  if(!currentSourceUrl) return alert('No video playing yet');
  const a=document.createElement('a'); a.href=currentSourceUrl; a.download='HitTV-'+(currentItem?.title||'video'); a.target='_blank'; a.click();
 }
-['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u=>{let l=document.createElement('link'); l.rel='preconnect'; l.href=u; document.head.appendChild(l)});
-</script>
-</body></html>
+['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u=>{let l=document
