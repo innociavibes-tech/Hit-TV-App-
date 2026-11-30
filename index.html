@@ -235,3 +235,50 @@ function hitStartListeners(){
  db.ref('audioStreams').on('value',s=>{const a=s.val()||{}; const el=$('audioList'); const keys=Object.keys(a); if(!keys.length){el.innerHTML='<div class="listItem">No audio yet.</div>';return} el.innerHTML=keys.map(k=>`<div class="listItem"><b>${a[k].title||'Audio'}</b><br><audio controls src="${a[k].url||''}" style="width:100%;margin-top:8px"></audio></div>`).join('')});
  db.ref('control').on('value',s=>{const c=s.val(); if(!c) return; const stamp=c.timestamp||c.commandId||''; if(!stamp||(c.action+'_'+stamp)===window.hitLastCommand) return; window.hitLastCommand=c.action+'_'+stamp; if(c.action==='next'){const l=hitSortedLineup(); if(!l.length)return; const i=l.findIndex(x=>x.key===currentItem?.key); hitTransition(()=>playItem(l[(i+1)%l.length],'LINEUP',hitServerNow(),0))} if(c.action==='restart'){const p=hitGetLineupPosition(); if(p) hitTransition(()=>playItem(p.item,'LINEUP',hitServerNow(),0))}});
  db.ref('comments').on('value',s=>{const c=s.val()||{}; $('commentList').innerHTML=Obje
+// START FROM HERE - db.ref('comments')
+
+db.ref('comments').on('value', s => {
+  const c = s.val() || {};
+  $('commentList').innerHTML = Object.keys(c).slice(-5).map(k => 
+    `<div class="listItem">${c[k].name || 'Viewer'}: ${c[k].text || ''}</div>`
+  ).join('');
+});
+
+// Check every 10 seconds - sync + next title
+setInterval(() => {
+  syncPlayback();
+  updateNext();
+}, 10000);
+
+} // <-- this closes hitStartListeners()
+
+function sendComment(){
+  const t = $('commentInput').value.trim();
+  if(!t) return;
+  db.ref('comments').push({
+    name: userName || 'Viewer',
+    text: t,
+    time: Date.now()
+  });
+  $('commentInput').value = '';
+  alert('Comment sent to Admin');
+}
+
+function downloadCurrent(type){
+  if(!currentSourceUrl) return alert('No video playing yet');
+  const a = document.createElement('a');
+  a.href = currentSourceUrl;
+  a.download = 'HitTV-' + (currentItem?.title || 'video');
+  a.target = '_blank';
+  a.click();
+}
+
+['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u => {
+  let l = document.createElement('link');
+  l.rel = 'preconnect';
+  l.href = u;
+  document.head.appendChild(l);
+});
+</script>
+</body>
+</html>
