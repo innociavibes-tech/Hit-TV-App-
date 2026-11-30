@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#090909">
+<title>Hit TV by Inno</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Segoe UI,sans-serif}
+html,body{min-height:100%;background:#000;color:#fff}
+body{display:flex;justify-content:center}
+.app{width:100%;max-width:560px;min-height:100dvh;background:#090909;display:flex;flex-direction:column;position:relative;padding-bottom:68px;overflow-x:hidden}
+#connectionBar{display:none;margin:10px 12px 8px;padding:10px 12px;border-radius:9px;background:#f07800;color:#fff;text-align:center;font-size:12px;font-weight:700}
+#connectionBar.ok{background:#087d45}
+#notifBar{display:none;margin:0 12px 8px;padding:10px;border-radius:9px;background:#f07800;text-align:center;font-size:13px;font-weight:700}
+#camBanner{display:none;margin:0 12px 8px;padding:9px;background:#c90000;text-align:center;border-radius:8px;font-weight:800}
+.page{display:none;flex:1}.page.active{display:block}
+.head2{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 10px;gap:8px}
+.head2 b{font-size:14px}.pills{display:flex;gap:6px;align-items:center}
+.pill{background:#151515;border:1px solid #333;padding:6px 9px;border-radius:20px;font-size:10px;white-space:nowrap}
+.pill.blue{background:#0033cc;border-color:#0033cc;font-weight:800;cursor:pointer}
+.liveBox{margin:0 12px;position:relative;width:calc(100% - 24px);aspect-ratio:16/11;background:#000;border:1px solid #242424;border-radius:11px;overflow:hidden}
+#playerHolder{position:absolute;inset:0;background:#000}
+#playerHolder video,#playerHolder iframe{width:100%;height:100%;border:0;object-fit:contain;background:#000}
+#playerHolder iframe{position:absolute;inset:0}
+.expand{position:absolute;top:9px;right:9px;z-index:5;background:#111c;color:#fff;border:1px solid #555;width:34px;height:34px;border-radius:50%;font-size:18px}
+.noSignal{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000;color:#aaa;font-size:13px;text-align:center;padding:20px;z-index:2}
+.ticker{background:#0033cc;color:#fff;overflow:hidden;white-space:nowrap;height:32px;display:flex;align-items:center;margin:0 12px;border-radius:0 0 10px 10px}
+.tickerInner{display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;padding-left:100%;animation:tick 20s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+.row2{display:flex;gap:10px;padding:10px 12px}
+.box{flex:1;min-width:0;background:#161616;border:1px solid #292929;border-radius:10px;padding:10px}
+.box small{color:#999;font-size:10px}.box b{font-size:13px;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 12px}
+.gbtn{background:#1d1d1d;border:1px solid #303030;color:#fff;padding:13px 5px;border-radius:10px;font-weight:700;font-size:12px;cursor:pointer}
+.note{padding:10px 12px;color:#888;font-size:11px;line-height:1.4}
+.card{background:#111;border:1px solid #292929;border-radius:12px;margin:4px 12px 12px;padding:14px}
+.card h3{font-size:15px;margin-bottom:10px}
+input{width:100%;background:#1b1b1b;border:1px solid #333;color:#fff;padding:13px;border-radius:9px;outline:none}
+.sendBtn{width:100%;background:#0033cc;color:#fff;border:0;padding:13px;border-radius:9px;font-weight:800;margin-top:9px;cursor:pointer}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:#111;border-top:1px solid #292929;display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:50}
+.nav{flex:1;text-align:center;padding:7px 1px;font-size:10px;color:#888;cursor:pointer;border-radius:9px}
+.nav.active{background:#0033cc;color:#fff}.nav b{display:block;font-size:18px;margin-bottom:2px}
+.aItem{background:#191919;border:1px solid #303030;border-radius:10px;padding:11px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.aItem b{font-size:13px;display:block}.aItem p{font-size:11px;color:#999;margin-top:4px}
+.dlBtn{background:#078b4b;color:#fff;border:0;padding:9px 11px;border-radius:8px;font-weight:800;font-size:11px;white-space:nowrap}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;z-index:100}.modal.open{display:flex}
+.sheet{background:#171717;width:100%;max-width:560px;margin:auto auto 0;border-radius:20px 20px 0 0;padding:20px 18px 28px}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #333;font-size:14px}
+.tongo{width:50px;height:27px;background:#444;border-radius:20px;position:relative;cursor:pointer}
+.tongo:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;background:#fff;border-radius:50%;transition:.2s}
+.tongo.on{background:#0346df}.tongo.on:after{left:26px}
+.app.white{background:#f5f5f5;color:#111}.app.white .card,.app.white .box,.app.white .gbtn,.app.white .bottom,.app.white .aItem{background:#fff;color:#111;border-color:#ddd}.app.white input{background:#eee;color:#111}
+.app.darkblue{background:#000a2e}.app.rotate{transform:rotate(90deg);transform-origin:top left;width:100dvh;min-height:100vw;position:fixed;top:0;left:100vw;z-index:200;overflow:auto}
+.statusText{color:#999;font-size:12px;margin-top:7px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div id="connectionBar">● CONNECTING TO HIT TV…</div>
+  <div id="notifBar"></div>
+  <div id="camBanner">📷 CAMERA LIVE — waiting for the broadcaster stream</div>
+
+  <section class="page active" id="page-home">
+    <div class="head2"><b>Hi Inno ADMIN • LIVE</b><div class="pills"><span class="pill">● LIVE • 24/7</span><button class="pill blue" onclick="enableSound()">TAP FOR SOUND</button></div></div>
+    <div class="liveBox" id="liveBox"><div id="playerHolder"></div><div class="noSignal" id="noSignal">Connecting to Hit TV…</div><button class="expand" onclick="goFullscreen()" aria-label="Fullscreen">↗</button></div>
+    <div class="ticker"><div class="tickerInner" id="tickerText">Welcome to Hit TV</div></div>
+    <div class="row2"><div class="box"><small>NOW PLAYING</small><b id="npTitle">Waiting for broadcast</b></div><div class="box"><small>NEXT</small><b id="nextTitle">-</b></div></div>
+    <div class="grid">
+      <button class="gbtn" onclick="downloadCurrent('video')">Download Video</button>
+      <button class="gbtn" onclick="downloadCurrent('audio')">Download Audio</button>
+      <button class="gbtn" onclick="togglePip()">Picture in Picture</button>
+      <button class="gbtn" onclick="rotatePlayer()">Rotate</button>
+    </div>
+    <div class="note">Live television: you join the current broadcast. Playback controls depend on the source and your device.</div>
+    <div class="card"><h3>Live Comments — To Admin</h3><input id="commentInput" maxlength="500" placeholder="Write comment…"><button class="sendBtn" onclick="sendComment()">Send Comment</button><p id="commentMsg" class="statusText"></p></div>
+  </section>
+
+  <section class="page" id="page-notifications"><div style="padding:15px"><h3>Notifications</h3><div id="notifPage" class="statusText">No new notifications.</div></div></section>
+  <section class="page" id="page-audio"><div style="padding:15px"><h3>Audio Streams — From Admin</h3><p class="statusText">Available audio from Hit TV.</p><div id="audioList">Loading audio…</div></div></section>
+  <section class="page" id="page-artist"><div style="padding:15px"><h3>Artist Console</h3>
+    <div class="card" style="margin:10px 0"><p>Now On Air: <b id="artistNow">-</b></p><p style="margin-top:8px">Next: <b id="artistNext">-</b></p><p style="margin-top:8px;color:#00df83">● ON AIR</p></div>
+    <div class="card" style="margin:0"><h3>Request Song / Advertisement</h3><input id="reqName" maxlength="100" placeholder="Artist Name" style="margin-bottom:8px"><input id="reqSong" maxlength="150" placeholder="Song Title / Advertisement" style="margin-bottom:8px"><input id="reqPhone" maxlength="40" placeholder="Phone / WhatsApp Number" style="margin-bottom:8px"><input id="reqLink" placeholder="YouTube / MP4 Link"><button class="sendBtn" onclick="sendRequest()">Submit Request</button><p id="reqMsg" class="statusText"></p></div>
+  </div></section>
+
+  <nav class="bottom">
+    <div class="nav active" onclick="showTab('home',this)"><b>⌂</b>Home</div>
+    <div class="nav" onclick="showTab('notifications',this)"><b>♧</b>Notifications</div>
+    <div class="nav" onclick="showTab('audio',this)"><b>♫</b>Audio Streams</div>
+    <div class="nav" onclick="showTab('artist',this)"><b>★</b>Artist Console</div>
+  </nav>
+
+  <div class="modal" id="settingsModal" onclick="if(event.target===this)closeSettings()"><div class="sheet">
+    <h2>Settings — Hit TV by Inno</h2>
+    <div class="srow"><span>🔄 Rotate Screen</span><div class="tongo" id="tRotate" onclick="toggleRotate()"></div></div>
+    <div class="srow"><span>☀️ White Mode</span><div class="tongo" id="tWhite" onclick="toggleWhite()"></div></div>
+    <div class="srow"><span>🌙 Dark Blue Mode</span><div class="tongo" id="tBlue" onclick="toggleDarkBlue()"></div></div>
+    <div class="srow"><span>Sound</span><span id="soundStatus">Tap for sound</span></div>
+    <button class="sendBtn" onclick="closeSettings()">Done</button>
+  </div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+'use strict';
+const firebaseConfig={
+ apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",
+ authDomain:"hit-tv-app-40fb9.firebaseapp.com",
+ databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",
+ projectId:"hit-tv-app-40fb9",
+ storageBucket:"hit-tv-app-40fb9.firebasestorage.app",
+ messagingSenderId:"740828744097",
+ appId:"1:740828744097:web:49104b3522d02de64ce3e0"
+};
+let db=null, connected=false;
+try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);db=firebase.database();}
+catch(e){console.error(e);setConnection(false);}
+const $=id=>document.getElementById(id);
+const safeText=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setConnection(ok){connected=ok;const b=$('connectionBar');b.style.display='block';b.classList.toggle('ok',ok);b.textContent=ok?'● CONNECTED TO HIT TV':'● OFFLINE — reconnecting…';}
+if(db){db.ref('.info/connected').on('value',s=>setConnection(!!s.val()));}
+
+let userId=localStorage.getItem('hitTV_userId');
+if(!userId){userId='USER_'+Date.now()+'_'+Math.floor(Math.random()*100000);localStorage.setItem('hitTV_userId',userId);}
+let userName=localStorage.getItem('hitTV_userName')||'Viewer';
+function updatePresence(){
+ if(!db)return;
+ const data={name:userName,displayName:userName,lastSeen:Date.now(),lastSeenText:new Date().toLocaleString('en-US',{timeZone:'Africa/Kampala'}),online:true,device:(navigator.userAgent||'').slice(0,80)};
+ db.ref('users/'+userId).update(data);
+ db.ref('viewers/'+userId).update(data);
+}
+if(db){updatePresence();setInterval(updatePresence,30000);db.ref('users/'+userId+'/online').onDisconnect().set(false);db.ref('viewers/'+userId+'/online').onDisconnect().set(false);}
+
+let lineup={},programs={},audioData={},overrideData=null,nowData=null,currentItem=null,currentSourceUrl='',currentKind='',currentStartedAt=0,playerEl=null,ytPlayer=null,ytReady=false,muted=true,playToken=0,activeProgramKey=null,programEndTimer=null,blackTimer=null,lastControlSnapshot=null,seenControlInitial=false,endedProgramKeys={};
+function showTab(id,el){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));$('page-'+id).classList.add('active');if(el)el.classList.add('active');}
+function openSettings(){$('settingsModal').classList.add('open')} function closeSettings(){$('settingsModal').classList.remove('open')}
+function toggleRotate(){ $('app').classList.toggle('rotate');$('tRotate').classList.toggle('on');}
+function toggleWhite(){const a=$('app');a.classList.remove('darkblue');$('tBlue').classList.remove('on');a.classList.toggle('white');$('tWhite').classList.toggle('on');}
+function toggleDarkBlue(){const a=$('app');a.classList.remove('white');$('tWhite').classList.remove('on');a.classList.toggle('darkblue');$('tBlue').classList.toggle('on');}
+function extractYT(url){const m=String(url||'').match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null;}
+function isDirectMedia(url){return /\.(mp4|webm|ogg|mp3|m4a|aac)(?:[?#].*)?$/i.test(url||'');}
+function setNoSignal(msg,show=true){$('noSignal').textContent=msg;$('noSignal').style.display=show?'flex':'none';}
+function clearPlayer(){playToken++;if(programEndTimer)clearTimeout(programEndTimer);if(blackTimer)clearTimeout(blackTimer);programEndTimer=blackTimer=null;try{if(ytPlayer&&ytPlayer.destroy)ytPlayer.destroy();}catch(e){}ytPlayer=null;ytReady=false;$('playerHolder').innerHTML='';playerEl=null;}
+function enableSound(){muted=false;$('soundStatus').textContent='ON';if(playerEl&&playerEl.tagName==='VIDEO'){playerEl.muted=false;playerEl.volume=1;playerEl.play().catch(()=>{});}if(ytPlayer&&ytReady){try{ytPlayer.unMute();ytPlayer.setVolume(100);}catch(e){}}}
+function loadYouTubeApi(){if(window.YT&&YT.Player)return Promise.resolve();return new Promise(resolve=>{if(window._ytLoading){const t=setInterval(()=>{if(window.YT&&YT.Player){clearInterval(t);resolve();}},200);return;}window._ytLoading=true;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);window.onYouTubeIframeAPIReady=()=>resolve();});}
+async function playItem(item,kind,startedAt){
+ if(!item||!item.url){setNoSignal('No playable video is currently available.');return;}
+ const token=++playToken;clearPlayer();playToken=token;
+ currentItem=item;currentSourceUrl=item.url;currentKind=kind;currentStartedAt=startedAt||Date.now();
+ $('npTitle').textContent=item.title||'Hit TV';$('artistNow').textContent=item.title||'-';setNoSignal('Loading broadcast…');
+ const yt=extractYT(item.url);
+ if(yt){
+   try{await loadYouTubeApi();if(token!==playToken)return;
+    const frame=document.createElement('div');frame.id='ytPlayerFrame';frame.style.cssText='position:absolute;inset:0;width:100%;height:100%';$('playerHolder').appendChild(frame);
+    ytPlayer=new YT.Player('ytPlayerFrame',{videoId:yt,width:'100%',height:'100%',playerVars:{autoplay:1,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,origin:location.origin},events:{
+      onReady:e=>{if(token!==playToken)return;ytReady=true;setNoSignal('',false);if(muted)e.target.mute();else{e.target.unMute();e.target.setVolume(100);}e.target.playVideo();},
+      onStateChange:e=>{if(token!==playToken)return;if(e.data===YT.PlayerState.ENDED)onMediaEnded(token);},
+      onError:()=>{if(token===playToken)setNoSignal('This YouTube video cannot be played. Check its privacy and embedding settings.');}
+    }});
+   }catch(e){setNoSignal('Unable to load YouTube player.');}
+ }else if(isDirectMedia(item.url)){
+   const v=document.createElement('video');v.src=item.url;v.autoplay=true;v.playsInline=true;v.controls=false;v.muted=muted;v.preload='auto';v.style.cssText='width:100%;height:100%;object-fit:contain';$('playerHolder').appendChild(v);playerEl=v;
+   v.addEventListener('playing',()=>setNoSignal('',false));v.addEventListener('ended',()=>onMediaEnded(token));v.addEventListener('error',()=>setNoSignal('Video could not be loaded. Check the MP4 link and hosting permissions.'));
+   v.play().catch(()=>setNoSignal('Tap TAP FOR SOUND or check whether playback is supported.'));
+ }else{setNoSignal('Unsupported link. Use a YouTube video or direct MP4 URL.');}
+}
+function onMediaEnded(token){if(token!==playToken)return;if(currentKind==='PROGRAM'&&activeProgramKey){finishProgram(activeProgramKey);}else playNextLineup();}
+function sortedLineup(){return Object.keys(lineup).map(k=>({key:k,...lineup[k]})).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));}
+function getNextItem(){const list=sortedLineup();if(!list.length)return null;let i=list.findIndex(x=>x.key===currentItem?.key);return list[(i+1+list.length)%list.length];}
+function updateNext(){const n=getNextItem();$('nextTitle').textContent=n?.title||'-';$('artistNext').textContent=n?.title||'-';}
+function playNextLineup(){const list=sortedLineup();if(!list.length){currentItem=null;$('npTitle').textContent='Waiting for lineup';$('nextTitle').textContent='-';clearPlayer();setNoSignal('Waiting for the Admin to add videos.');return;}
+ let idx=list.findIndex(x=>x.key===currentItem?.key);let next=list[(idx+1+list.length)%list.length];activeProgramKey=null;playItem(next,'LINEUP',Date.now());}
+function startLineup(){const list=sortedLineup();if(!list.length){$('npTitle').textContent='Waiting for lineup';setNoSignal('Waiting for the Admin to add videos.');return;}const item=list[0];playItem(item,'LINEUP',Date.now());}
+function reportNow(item,type,start,duration){if(!db)return;db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type,startedAt:start||Date.now(),duration:duration||240});}
+function chooseProgram(){
+ const now=new Date();const mins=now.getHours()*60+now.getMinutes();const candidates=Object.keys(programs).map(k=>({key:k,...programs[k]})).filter(p=>p.startTime&&p.url&&!endedProgramKeys[p.key]);
+ candidates.sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
+ for(const p of candidates){const parts=p.startTime.split(':').map(Number);const start=parts[0]*60+parts[1];const dur=Math.max(1,Number(p.duration)||1800);const elapsed=(mins-start)*60+(now.getSeconds());if(elapsed>=0&&elapsed<dur)return {program:p,elapsed};}
+ return null;
+}
+function syncPlayback(){
+ if(!db)return;
+ if(overrideData){
+   if(overrideData.type==='camera'){clearPlayer();$('camBanner').style.display='block';$('npTitle').textContent=overrideData.title||'Camera Live';setNoSignal('Camera live requires a configured WebRTC streaming connection.');return;}
+   $('camBanner').style.display='none';
+   if(currentKind!=='OVERRIDE'||currentSourceUrl!==overrideData.url)playItem(overrideData,'OVERRIDE',overrideData.startedAt||Date.now());
+   return;
+ }
+ $('camBanner').style.display='none';
+ const scheduled=chooseProgram();
+ if(scheduled){
+   const p=scheduled.program;
+   if(activeProgramKey!==p.key){activeProgramKey=p.key;playItem(p,'PROGRAM',Date.now()-scheduled.elapsed*1000);reportNow(p,'PROGRAM',Date.now()-scheduled.elapsed*1000,p.duration);}
+   const remaining=Math.max(0,(Number(p.duration)||1800)-scheduled.elapsed);
+   if(programEndTimer)clearTimeout(programEndTimer);
+   const key=p.key;programEndTimer=setTimeout(()=>finishProgram(key),Math.min(remaining*1000,2147483000));
+   return;
+ }
+ if(currentKind==='PROGRAM'&&activeProgramKey){return;}
+ if(currentKind!=='LINEUP'){activeProgramKey=null;startLineup();}
+}
+function finishProgram(key){
+ if(endedProgramKeys[key])return;endedProgramKeys[key]=true;
+ clearPlayer();activeProgramKey=null;setNoSignal('');$('playerHolder').style.background='#000';
+ if(db)db.ref('programs/'+key).remove();
+ blackTimer=setTimeout(()=>{if(!overrideData)startLineup();},2000);
+}
+function listenData(){
+ db.ref('lineup').on('value',s=>{lineup=s.val()||{};updateNext();if(!overrideData&&!chooseProgram()&&(!currentItem||currentKind==='LINEUP')){if(!currentItem||!lineup[currentItem.key])startLineup();}});
+ db.ref('programs').on('value',s=>{programs=s.val()||{};syncPlayback();});
+ db.ref('liveOverride').on('value',s=>{overrideData=s.val();syncPlayback();});
+ db.ref('nowPlaying').on('value',s=>{nowData=s.val();if(nowData&&nowData.title){$('npTitle').textContent=nowData.title;$('artistNow').textContent=nowData.title;}});
+ db.ref('audioStreams').on('value',s=>{audioData=s.val()||{};renderAudio();});
+ db.ref('ticker').on('value',s=>{$('tickerText').textContent=s.val()?.text||'Welcome to Hit TV';});
+ db.ref('notification').on('value',s=>{const n=s.val();$('notifBar').style.display=n?.text?'block':'none';$('notifBar').textContent=n?.text||'';$('notifPage').textContent=n?.text||'No new notifications.';});
+ // Ignore the existing command on first subscription; respond to subsequent changes.
+ db.ref('control').on('value',s=>{const v=s.val();if(!seenControlInitial){seenControlInitial=true;lastControlSnapshot=JSON.stringify(v);return;}const snap=JSON.stringify(v);if(snap===lastControlSnapshot)return;lastControlSnapshot=snap;handleControl(v);});
+}
+function handleControl(c){if(!c)return;if(c.action==='next'){activeProgramKey=null;playNextLineup();}else if(c.action==='restart'){activeProgramKey=null;startLineup();}else if(c.action==='stopProgram'){activeProgramKey=null;if(c.programKey&&db)db.ref('programs/'+c.programKey).remove();startLineup();}}
+function renderAudio(){const el=$('audioList');const keys=Object.keys(audioData);if(!keys.length){el.textContent='No audio streams available.';return;}el.innerHTML='';keys.forEach(k=>{const a=audioData[k]||{};const row=document.createElement('div');row.className='aItem';const info=document.createElement('div');info.innerHTML='<b>'+safeText(a.title||'Audio')+'</b><p>'+safeText(a.detail||'')+'</p>';const btn=document.createElement('button');btn.className='dlBtn';btn.textContent='Download';btn.onclick=()=>downloadUrl(a.url,a.title||'hit-tv-audio');row.append(info,btn);el.appendChild(row);});}
+function downloadUrl(url,name){if(!url){alert('No download link available.');return;}const a=document.createElement('a');a.href=url;a.download=(name||'hit-tv').replace(/[^\w-]+/g,'_');a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}
+function downloadCurrent(type){if(!currentItem?.url){alert('No current media available.');return;}if(type==='audio'&&isDirectMedia(currentItem.url)&&!/\.(mp3|m4a|aac)(?:[?#].*)?$/i.test(currentItem.url)){alert('The current source does not provide a separate audio file.');return;}downloadUrl(currentItem.url,currentItem.title||'hit-tv');}
+async function togglePip(){if(!playerEl||!document.pictureInPictureEnabled){alert('Picture-in-Picture is not available for this video/browser.');return;}try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await playerEl.requestPictureInPicture();}catch(e){alert('Picture-in-Picture could not start.');}}
+function rotatePlayer(){toggleRotate();}
+function goFullscreen(){const el=$('liveBox');if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});else if(playerEl&&playerEl.webkitEnterFullscreen)playerEl.webkitEnterFullscreen();}
+function sendComment(){const text=$('commentInput').value.trim();if(!text)return alert('Write a comment first.');if(!db||!connected)return alert('You are offline. Try again when connected.');db.ref('comments').push({text:text,userId:userId,name:userName,time:Date.now()}).then(()=>{$('commentInput').value='';$('commentMsg').textContent='Comment sent to Admin.';}).catch(()=>{$('commentMsg').textContent='Could not send comment. Check database permissions.';});}
+function sendRequest(){const name=$('reqName').value.trim(),song=$('reqSong').value.trim(),phone=$('reqPhone').value.trim(),link=$('reqLink').value.trim();if(!name||!song)return alert('Enter artist name and song/request.');if(!db||!connected)return alert('You are offline.');db.ref('requests').push({name:name,song:song,phone:phone,link:link,userId:userId,time:Date.now()}).then(()=>{$('reqMsg').textContent='Request sent to Hit TV Admin.';['reqName','reqSong','reqPhone','reqLink'].forEach(id=>$(id).value='');}).catch(()=>{$('reqMsg').textContent='Could not submit. Check database permissions.';});}
+document.addEventListener('click',()=>{if(muted)enableSound();},{once:true});
+if(db)listenData();else setNoSignal('Unable to connect to Firebase.');
+</script>
+</body>
+</html>
