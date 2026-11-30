@@ -102,108 +102,51 @@ function toggleWhite(){let a=document.getElementById('app');a.classList.remove('
 function toggleDarkBlue(){let a=document.getElementById('app');a.classList.remove('white');document.getElementById('tongoWhite').classList.remove('on');a.classList.toggle('darkblue');document.getElementById('tongoDarkBlue').classList.toggle('on');}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
-<!-- HIT TV PLAYER-ONLY BLACK TRANSITION --><style>
-#hitTVBlackScreen {
+<style>
+.hit-tv-player-black {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   background: #000;
-  z-index: 999999;
+  z-index: 9999;
   display: none;
   pointer-events: none;
 }
 </style><script>
-(function(){
-  window.blacking = false;
+(function () {
+  const DELAY = 2000;
 
-  var blackTimer = null;
+  window.hitTVShowBlackScreen = function (player, callback) {
+    if (!player) return;
 
-  function createBlackScreen(){
-    var holder = document.getElementById('playerHolder');
-    if(!holder) return null;
+    let screen = player.querySelector('.hit-tv-player-black');
 
-    var screen = document.getElementById('hitTVBlackScreen');
+    if (!screen) {
+      screen = document.createElement('div');
+      screen.className = 'hit-tv-player-black';
 
-    if(!screen){
-      if(getComputedStyle(holder).position === 'static'){
-        holder.style.position = 'relative';
+      if (getComputedStyle(player).position === 'static') {
+        player.style.position = 'relative';
       }
 
-      screen = document.createElement('div');
-      screen.id = 'hitTVBlackScreen';
-      holder.appendChild(screen);
+      player.appendChild(screen);
     }
 
-    return screen;
-  }
-
-  window.blackScreenThen = function(callback){
-    var screen = createBlackScreen();
-
-    if(!screen){
-      if(typeof callback === 'function') callback();
-      return;
-    }
-
-    clearTimeout(blackTimer);
-
-    window.blacking = true;
     screen.style.display = 'block';
 
-    blackTimer = setTimeout(function(){
+    setTimeout(function () {
       screen.style.display = 'none';
-      window.blacking = false;
 
-      if(typeof callback === 'function'){
+      if (typeof callback === 'function') {
         callback();
       }
-    }, 2000);
+    }, DELAY);
   };
 
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', createBlackScreen);
-  }else{
-    createBlackScreen();
-  }
-
-  console.log('HIT TV BLACK TRANSITION READY');
+  console.log('HIT TV SAFE PLAYER TRANSITION READY');
 })();
-  - HIT TV YOUTUBE API - SAFE 
-(function(){
-  window._hitTVYTQueue = window._hitTVYTQueue || [];
-
-  window.hitTVLoadYouTube = function(callback){
-    if(window.YT && window.YT.Player){
-      if(typeof callback === 'function') callback();
-      return;
-    }
-
-    window._hitTVYTQueue.push(callback);
-
-    if(window._hitTVYTLoading) return;
-
-    window._hitTVYTLoading = true;
-
-    var oldCallback = window.onYouTubeIframeAPIReady;
-
-    window.onYouTubeIframeAPIReady = function(){
-      if(typeof oldCallback === 'function'){
-        try{ oldCallback(); }catch(e){}
-      }
-
-      var queue = window._hitTVYTQueue.splice(0);
-
-      queue.forEach(function(fn){
-        try{ fn(); }catch(e){}
-      });
-    };
-
-    var script = document.createElement('script');
-    script.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(script);
-  };
-})();
+</script>
   // ========================================
 // HIT TV LINEUP PLAYER
 // ========================================
