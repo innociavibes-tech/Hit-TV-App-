@@ -687,9 +687,34 @@ setInterval(()=>{
   }, 200);
 })();
 // ===== HIT TV - BLACK SCREEN FIX - NO FREEZE - END =====
-</script>
-</body>
-</html>
+// ===== VIEWERS LISTEN TO ADMIN BLACK - ADD THIS =====
+(function(){
+  function getDB2(){
+    try{
+      if(typeof firebase !== 'undefined' && firebase.database) return firebase.database();
+      if(typeof db !== 'undefined' && db) return db;
+    }catch(e){}
+    return null;
+  }
+  var lastBlack = 0;
+  setInterval(function(){
+    var database = getDB2();
+    if(!database) return;
+    database.ref('control').once('value').then(function(snap){
+      var v = snap.val();
+      if(v && v.command === 'black' && v.at && v.at !== lastBlack && Date.now() - v.at < 10000){
+        lastBlack = v.at;
+        // Admin said BLACK - force black 2 sec then joinLive
+        if(typeof blackScreenThen === 'function'){
+          try{ currentUrl = ""; currentItem = null; }catch(e){}
+          blackScreenThen(function(){ try{ joinLive(); }catch(e){} });
+        }
+      }
+    }).catch(function(){});
+  }, 1000);
+})();
+
+
 </script>
 </body>
 </html>
