@@ -295,6 +295,24 @@ setInterval(()=>{
   if(ret && !ret.dataset.fixed2){ ret.dataset.fixed2='1'; ret.onclick=doRotateNow; }
 },800);
 })();
- 
+ // Lock zoom - YouTube cannot reset it
+setInterval(()=>{
+  var f=document.querySelector('#ytPlayerFrame iframe');
+  if(f){
+    f.style.transform='scale(2.8) translateY(-2%)';
+    f.style.pointerEvents='none';
+    f.style.border='0';
+  }
+},500);
+ /* ===== PRO ZOOM - HIDE ALL YOUTUBE SIGNS ===== */
+#playerHolder{overflow:hidden!important;background:#000}
+#ytPlayerFrame{width:100%!important;height:100%!important;overflow:hidden!important;position:absolute!important;inset:0!important;background:#000}
+#ytPlayerFrame iframe{
+  width:100%!important;height:100%!important;border:0;
+  /* BIG ZOOM - cuts top icons + bottom captions + YouTube logo */
+  transform:scale(2.8) translateY(-2%)!important;
+  transform-origin:center center!important;
+  pointer-events:none!important;
+ }
 </script>
 </body></html>
