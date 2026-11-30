@@ -570,7 +570,199 @@ setInterval(()=>{
     }
   }, 500);
 })();
+// ===== HIT TV - BLACK SCREEN FIX - PASTE AT VERY BOTTOM, BEFORE 
+(function(){
+  // 1. FORCE blackScreenThen to NEVER get stuck
+  window._oldBlack = blackScreenThen;
+  window.blackScreenThen = function(fn){
+    // Force reset, don't let blacking block us
+    blacking = true;
+    var h = document.getElementById('playerHolder');
+    h.innerHTML = '';
+    if(currentVideo){ try{ currentVideo.pause(); }catch(e){} }
+    currentVideo = null;
+    clearTimeout(timer);
+    var ns = document.getElementById('noSignal');
+    ns.style.display = 'flex';
+    ns.innerHTML = '';
+    ns.style.background = '#000';
+    setTimeout(function(){
+      ns.style.display = 'none';
+      blacking = false;
+      if(fn) fn();
+    }, 2000);
+  };
 
+  // 2. WATCHDOG - If song should have ended but still showing, KILL IT
+  setInterval(function(){
+    try{
+      // If we are in PROGRAM, let program watchdog handle it, skip here
+      if(progPlaying) return;
+      if(!currentItem || !currentUrl) return;
+      if(blacking) return;
+
+      // Check if video element ended but didn't fire
+      var v = document.querySelector('#playerHolder video');
+      if(v && v.ended){
+        console.log('VIDEO ENDED BUT STUCK - FORCING NEXT');
+        var u = currentUrl; currentUrl = ""; currentItem = null;
+        blackScreenThen(function(){ joinLive(); });
+        return;
+      }
+
+      // Check YouTube iframe - if it has been playing longer than duration, kill it
+      // We use liveStartedAt + lineup to know, but simple: if no video and iframe exists for too long, we rely on timer
+      // This timer is backup for YouTube - it checks every 2 sec if playerHolder still has old iframe after timer should have fired
+      if(window._lastPlayTime && Date.now() - window._lastPlayTime > ( (currentItem.duration||240) + 10) * 1000 ){
+        console.log('YOUTUBE STUCK - FORCING NEXT');
+        window._lastPlayTime = 0;
+        currentUrl = ""; currentItem = null;
+        blackScreenThen(function(){ joinLive(); });
+      }
+    }catch(e){ console.log('black fix', e); }
+  }, 2000);
+
+  // 3. Remember when playItem starts, so watchdog knows when it should end
+  window._oldPlayItem = playItem;
+  window.playItem = function(item, offsetSeconds, type, startedAt){
+    window._lastPlayTime = Date.now() - (offsetSeconds||0)*1000;
+    window._lastDuration = item.duration || 240;
+    return window._oldPlayItem(item, offsetSeconds, type, startedAt);
+  };
+
+  // 4. Also fix playProgram same way
+  if(typeof playProgram === 'function'){
+    window._oldPlayProgram = playProgram;
+    window.playProgram = function(p, key){
+      window._lastPlayTime = Date.now();
+      window._lastDuration = parseInt(p.duration)||300;
+      return window._oldPlayProgram(p, key);
+    };
+  }
+
+  console.log('BLACK SCREEN FIX LOADED');
+})();
+  <!-- PUT THIS BEFORE 
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+// ===== HIT TV - YOUTUBE ENDED FIX - THIS FIXES YOUR SCREENSHOT =====
+(function(){
+  // 1. Black screen must NEVER get stuck
+  window.blackScreenThen = function(fn){
+    blacking = true;
+    var h = document.getElementById('playerHolder');
+    h.innerHTML = '';
+    if(currentVideo){ try{ currentVideo.pause(); }catch(e){} }
+    currentVideo = null;
+    if(window._ytPlayer){ try{ window._ytPlayer.destroy(); }catch(e){} window._ytPlayer = null; }
+    clearTimeout(timer);
+    var ns = document.getElementById('noSignal');
+    ns.style.display = 'flex';
+    ns.innerHTML = '';
+    ns.style.background = '#000';
+    setTimeout(function(){
+      ns.style.display = 'none';
+      blacking = false;
+      if(fn) fn();
+    }, 2000);
+  };
+
+  // 2. New playItem - listens to YouTube ENDED
+  window._oldPlayItem2 = playItem;
+  window.playItem = function(item, offsetSeconds, type, startedAt){
+    offsetSeconds = offsetSeconds || 0;
+    type = type || 'LINEUP';
+    startedAt = startedAt || Date.now();
+    if(item.url === currentUrl && currentItem) return;
+    currentUrl = item.url;
+    currentItem = item;
+    document.getElementById('npTitle').innerText = item.title;
+    document.getElementById('artistNow').innerText = item.title;
+    document.getElementById('noSignal').style.display = 'none';
+    var h = document.getElementById('playerHolder');
+    var yt = getYTId(item.url);
+    clearTimeout(timer);
+    var remaining = (item.duration || 240) - offsetSeconds;
+    if(remaining <= 1) remaining = 1;
+    reportNowPlaying(item, type, startedAt, item.duration || 240);
+
+    // Function to go next - used by BOTH YouTube ended + timer + MP4 ended
+    function goNext(){
+      if(currentUrl === "") return; // already going next
+      currentUrl = ""; currentItem = null;
+      blackScreenThen(function(){ joinLive(); });
+    }
+    window._goNext = goNext;
+
+    if(yt){
+      // Create a DIV for YouTube API, not just iframe string
+      h.innerHTML = '<div class="yt-zoom"><div id="ytPlayerDiv" style="width:100%;height:100%"></div></div>';
+      // Wait for YouTube API to be ready
+      function createYT(){
+        if(!window.YT || !window.YT.Player){
+          setTimeout(createYT, 300);
+          return;
+        }
+        if(window._ytPlayer){ try{ window._ytPlayer.destroy(); }catch(e){} }
+        window._ytPlayer = new YT.Player('ytPlayerDiv', {
+          videoId: yt,
+          playerVars: { autoplay: 1, mute: soundOn ? 0 : 1, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, iv_load_policy: 3, start: Math.floor(offsetSeconds) },
+          events: {
+            onReady: function(e){
+              if(soundOn){ e.target.unMute(); e.target.setVolume(100); }
+              e.target.playVideo();
+              setTimeout(forceSound, 800);
+            },
+            onStateChange: function(e){
+              // 0 = ENDED - THIS IS THE FIX FOR YOUR SCREENSHOT
+              if(e.data === 0){
+                console.log('YOUTUBE ENDED - GOING NEXT');
+                goNext();
+              }
+              // 1 = PLAYING, make sure sound
+              if(e.data === 1 && soundOn){ e.target.unMute(); }
+            }
+          }
+        });
+      }
+      createYT();
+      // Backup timer - if YouTube API fails, timer still goes next
+      timer = setTimeout(function(){ goNext(); }, remaining * 1000);
+    } else {
+      // MP4 - same as before, but uses goNext
+      h.innerHTML = '<video src="' + item.url + '" autoplay playsinline preload="auto" ' + (soundOn ? '' : 'muted') + '></video>';
+      currentVideo = h.querySelector('video');
+      currentVideo.currentTime = offsetSeconds;
+      if(soundOn){ currentVideo.muted = false; currentVideo.volume = 1; }
+      currentVideo.play().catch(function(){});
+      currentVideo.onended = function(){ goNext(); };
+      timer = setTimeout(function(){ goNext(); }, remaining * 1000);
+    }
+
+    var idx = lineup.findIndex(function(x){ return x.url === item.url; });
+    if(idx >= 0){
+      var nxt = lineup[(idx+1)%lineup.length];
+      if(nxt){ document.getElementById('nextTitle').innerText = nxt.title; document.getElementById('artistNext').innerText = nxt.title; }
+    }
+  };
+
+  // 3. Watchdog - if player shows ↻ for more than 5 sec, force next
+  setInterval(function(){
+    try{
+      if(progPlaying) return;
+      if(!currentItem || !currentUrl) return;
+      if(blacking) return;
+      var v = document.querySelector('#playerHolder video');
+      if(v && v.ended){
+        currentUrl = ""; currentItem = null;
+        blackScreenThen(function(){ joinLive(); });
+      }
+    }catch(e){}
+  }, 2000);
+
+  console.log('YOUTUBE ENDED FIX LOADED');
+})();
+  
 </script>
 </body>
 </html>
