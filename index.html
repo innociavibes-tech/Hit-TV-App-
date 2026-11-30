@@ -102,7 +102,6 @@ function toggleWhite(){let a=document.getElementById('app');a.classList.remove('
 function toggleDarkBlue(){let a=document.getElementById('app');a.classList.remove('white');document.getElementById('tongoWhite').classList.remove('on');a.classList.toggle('darkblue');document.getElementById('tongoDarkBlue').classList.toggle('on');}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
 function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set({title:item.title||'Playing',detail:item.detail||'',type:type||'LINEUP',startedAt:startedAt||Date.now(),duration:duration||240});}
-<style>
 .hit-tv-player-black {
   position: absolute;
   inset: 0;
@@ -113,7 +112,7 @@ function reportNowPlaying(item,type,startedAt,duration){db.ref('nowPlaying').set
   display: none;
   pointer-events: none;
 }
-</style><script>
+
 (function () {
   const DELAY = 2000;
 
