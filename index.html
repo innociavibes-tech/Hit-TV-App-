@@ -200,6 +200,72 @@ try{
   hitStartListeners();
   syncPlayback();
 }catch(e){}
+ // ===== REPAIR - MAKE ALL TABS + BUTTONS WORK WITHOUT SIGN-IN =====
+try{
+  // Force open - no sign-in
+  var w=document.getElementById('hitWelcome'); if(w) w.remove();
+  userName='Guest'; hitRegistered=true;
+  var hn=document.getElementById('hiName'); if(hn) hn.textContent='Guest';
+}catch(e){}
+
+// Tabs - re-define safe
+window.showPage=function(p,btn){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.bottom button').forEach(e=>e.classList.remove('active'));
+  var pg=document.getElementById('page'+p); if(pg) pg.classList.add('active');
+  if(btn) btn.classList.add('active');
+};
+
+// Settings button
+try{
+  var sb=document.getElementById('hitSettingsButton');
+  if(sb) sb.onclick=()=>{ document.getElementById('hitSettings').classList.add('open'); };
+  var st=document.getElementById('hitSettings');
+  if(st) st.addEventListener('click',e=>{ if(e.target===st) st.classList.remove('open'); });
+}catch(e){}
+
+// Rotate - re-define safe
+window.hitRotate=function(){
+  hitRotated=!hitRotated;
+  var lb=document.getElementById('liveBox');
+  if(lb) lb.classList.toggle('hit-rotated',hitRotated);
+  var tg=document.getElementById('hitRotateToggle');
+  if(tg) tg.classList.toggle('on',hitRotated);
+  var rr=document.getElementById('hitReturnRotate');
+  if(rr) rr.style.display=hitRotated?'block':'none';
+  var hs=document.getElementById('hitSettings');
+  if(hs) hs.classList.remove('open');
+};
+try{
+  var rb=document.getElementById('rotateBtn'); if(rb) rb.onclick=window.hitRotate;
+  var rt=document.getElementById('hitRotateTop'); if(rt) rt.onclick=window.hitRotate;
+  var rr2=document.getElementById('hitReturnRotate'); if(rr2) rr2.onclick=window.hitRotate;
+  var rtg=document.getElementById('hitRotateToggle'); if(rtg) rtg.onclick=window.hitRotate;
+}catch(e){}
+
+// Sound button
+try{
+  var snd=document.getElementById('soundBtn');
+  if(snd) snd.onclick=()=>{ try{enableSound();}catch(e){ muted=false; if(playerEl){playerEl.muted=false;playerEl.play().catch(()=>{})} } };
+}catch(e){}
+
+// White / Dark
+try{
+  var wt=document.getElementById('hitWhiteToggle');
+  if(wt) wt.onclick=()=>{document.body.style.background='#f5f5f5';document.body.style.color='#111'; wt.classList.add('on'); var d=document.getElementById('hitDarkToggle'); if(d) d.classList.remove('on');};
+  var dt=document.getElementById('hitDarkToggle');
+  if(dt) dt.onclick=()=>{document.body.style.background='#0a0a0a';document.body.style.color='#fff'; dt.classList.add('on'); var ww=document.getElementById('hitWhiteToggle'); if(ww) ww.classList.remove('on');};
+}catch(e){}
+
+// PiP
+try{
+  var pp=document.getElementById('pipBtn');
+  if(pp) pp.onclick=()=>{ if(playerEl&&document.pictureInPictureEnabled) playerEl.requestPictureInPicture().catch(()=>alert('PiP not available')); else alert('PiP only for MP4 videos'); };
+}catch(e){}
+
+// Start listeners safely
+try{ hitStartListeners(); }catch(e){}
+try{ syncPlayback(); }catch(e){}
  
 </script>
 </body>
