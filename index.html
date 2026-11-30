@@ -86,8 +86,31 @@ button{cursor:pointer;border:0}
 
 <div id="pageNotif" class="page"><h2 style="padding:14px">Notifications</h2><div id="notifPage" class="listItem">No new notifications.</div><div id="notifList"></div></div>
 <div id="pageAudio" class="page"><h2 style="padding:14px">Audio Streams</h2><div id="audioList"><div class="listItem">No audio yet.</div></div></div>
-<div id="pageArtist" class="page"><h2 style="padding:14px">Artist Console</h2><div id="artistList"><div class="listItem">Artist Console - View artists and songs.</div></div></div>
+<div id="pageArtist" class="page">
+<h2 style="padding:14px">Artist Console</h2>
+<div class="listItem">Artist Console - View artists and songs.</div>
 
+<div style="margin:12px;background:#151515;border-radius:12px;padding:16px">
+<h3 style="margin-bottom:4px">📤 Submit Your Details To Admin</h3>
+<p style="color:#999;font-size:12px;margin-bottom:12px">Fill and submit. Your details go direct to Admin.</p>
+
+<label style="font-size:12px;color:#aaa">Your Name *</label>
+<input id="artistName" placeholder="e.g. Inno" style="width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px">
+
+<label style="font-size:12px;color:#aaa">WhatsApp Number *</label>
+<input id="artistWhatsapp" type="tel" placeholder="e.g. 0770000000" style="width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px">
+
+<label style="font-size:12px;color:#aaa">Song / Video Title</label>
+<input id="artistTitle" placeholder="e.g. MEERA - Luganda" style="width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px">
+
+<label style="font-size:12px;color:#aaa">MP4 Link OR YouTube Link *</label>
+<input id="artistLink" placeholder="Paste MP4 link or YouTube link here" style="width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px">
+
+<button onclick="submitArtistDetails()" style="width:100%;background:#ff7a00;color:#fff;padding:15px;border-radius:10px;font-weight:900;font-size:15px">SUBMIT TO ADMIN</button>
+<p style="color:#777;font-size:11px;margin-top:10px;text-align:center">After submit, form will clear automatically.</p>
+</div>
+<div id="artistList"></div>
+</div>
 <div id="hitSettings"><div class="hit-settings-box"><h2>HIT TV SETTINGS</h2>
 <div class="hit-setting-row"><span>☀ White Mode</span><div class="hit-toggle" id="hitWhiteToggle"></div></div>
 <div class="hit-setting-row"><span>🌙 Dark Mode</span><div class="hit-toggle on" id="hitDarkToggle"></div></div>
@@ -231,3 +254,36 @@ function downloadCurrent(type){
  const a=document.createElement('a'); a.href=currentSourceUrl; a.download='HitTV-'+(currentItem?.title||'video'); a.target='_blank'; a.click();
 }
 ['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u=>{let l=document
+['https://www.youtube.com','https://www.youtube-nocookie.com','https://i.ytimg.com'].forEach(u=>{let l=document.createElement('link'); l.rel='preconnect'; l.href=u; document.head.appendChild(l)});
+
+// ===== ARTIST DETAILS FORM - SUBMIT TO ADMIN =====
+function submitArtistDetails(){
+  var name = document.getElementById('artistName').value.trim();
+  var whatsapp = document.getElementById('artistWhatsapp').value.trim();
+  var link = document.getElementById('artistLink').value.trim();
+  var title = document.getElementById('artistTitle').value.trim();
+
+  if(!name) return alert('Please enter your Name');
+  if(!whatsapp) return alert('Please enter your WhatsApp Number');
+  if(!link) return alert('Please paste MP4 Link or YouTube Link');
+  if(!title) title = 'Untitled';
+
+  db.ref('artistSubmissions').push({
+    name: name,
+    whatsapp: whatsapp,
+    link: link,
+    title: title,
+    userName: userName || 'Viewer',
+    time: Date.now(),
+    status: 'pending'
+  }).then(()=>{
+    alert('Details sent to Admin! Thank you '+name);
+    // CLEAR - remove themselves after submit
+    document.getElementById('artistName').value='';
+    document.getElementById('artistWhatsapp').value='';
+    document.getElementById('artistLink').value='';
+    document.getElementById('artistTitle').value='';
+  }).catch((e)=>{ alert('Failed to send. Try again'); });
+}
+</script>
+</body></html>
