@@ -16,13 +16,15 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .adminRight{display:flex;gap:6px;align-items:center}
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .tapSound{background:#007bff;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:900}
-#liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:10px;border:1px solid #222}
+#liveBox{position:relative;width:100%;margin:0;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:0;border:1px solid #222}
 #playerHolder{position:absolute;inset:0;overflow:hidden;background:#000}
 #ytPlayerFrame{position:absolute;inset:0;overflow:hidden;background:#000}
-#ytPlayerFrame iframe{width:100%!important;height:100%!important;border:0;transform:scale(2.8) translateY(-2%)!important;transform-origin:center!important;pointer-events:none!important}
+#ytPlayerFrame iframe{width:100%!important;height:100%!important;border:0;transform:scale(4.5) translateY(0%)!important;transform-origin:center!important;pointer-events:none!important}
 #mp4Player{width:100%;height:100%;object-fit:cover;display:none}
 #blackScreen{position:absolute;inset:0;background:#000;display:none;z-index:50;align-items:center;justify-content:center;color:#888;font-size:14px}
-.ticker-blue{background:#1a5cff;color:#fff;padding:10px 12px;font-size:13px;font-weight:600;margin:10px 12px 0;white-space:nowrap;overflow:hidden}
+.ticker-blue{background:#1a5cff;color:#fff;padding:10px 12px;font-size:13px;font-weight:600;margin:10px 0 0;white-space:nowrap;overflow:hidden}
+.ticker-blue span{display:inline-block;padding-left:100%;animation:hitMove 15s linear infinite}
+@keyframes hitMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .nowNext{display:flex;gap:10px;padding:12px}
 .nowNext div{flex:1;background:#111;border:1px solid #222;border-radius:12px;padding:12px}
 .nowNext small{color:#888;font-size:11px;font-weight:800}
@@ -47,61 +49,81 @@ input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
 #liveBox.hit-rotated{position:fixed!important;z-index:99990!important;width:100vh!important;height:100vw!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%) rotate(90deg)!important;margin:0!important;border-radius:0!important}
 #hitReturnRotate{display:none;position:fixed;z-index:99999;top:12px;right:12px;background:#ff6a00;color:#fff;padding:14px;border-radius:10px;font-weight:800;border:0}
+#settingsModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;align-items:center;justify-content:center}
+#settingsModal.open{display:flex}
+.settingsBox{background:#111;border:1px solid #333;border-radius:16px;padding:20px;width:90%;max-width:320px}
+.settingsBox h3{margin-bottom:14px}
+.settingsBox button{width:100%;padding:14px;margin-bottom:10px;border:0;border-radius:10px;font-weight:800;font-size:14px}
+body.light-mode{background:#f2f2f2;color:#000}
+body.light-mode .top,body.light-mode .bottom{background:#fff}
+body.light-mode .bottom button{color:#666}
+body.light-mode .listItem,body.light-mode .commentBox,body.light-mode .nowNext div,body.light-mode .btnGrid button{background:#fff;color:#000;border-color:#ddd}
+body.light-mode input{background:#eee;color:#000}
+body.light-mode .commentBox input{background:#eee;color:#000}
 </style></head><body>
-<div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn" onclick="showNotif()">Settings</button></div>
+<div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn" onclick="openSettings()">Settings</button></div>
 <div id="pageHome" class="page active">
-<div class="ticker-orange">🔔 <span id="tickerText">Hi viewers thanks for watching hit TV App</span></div>
-<div class="adminRow"><b>Hi Inno ADMIN • LIVE</b><div class="adminRight"><span class="livePill">● LIVE • 24/7</span><button class="tapSound" id="tapSoundBtn">TAP FOR SOUND</button></div></div>
+<div class="ticker-orange"><span id="tickerText">Hi viewers thanks for watching hit TV App</span></div>
+<div class="adminRow"><b>Hi Inno ADMIN - LIVE</b><div class="adminRight"><span class="livePill">LIVE - 24/7</span><button class="tapSound" id="tapSoundBtn">TAP FOR SOUND</button></div></div>
 <div id="liveBox"><div id="playerHolder"><div id="ytPlayerFrame"></div><video id="mp4Player" playsinline></video><div id="blackScreen">Hit TV</div></div></div>
 <div class="ticker-blue"><span id="tickerBlue">... and others shows . Thank you</span></div>
 <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowTitle">Waiting for Admin...</b></div><div><small>NEXT</small><b id="nextTitle">—</b></div></div>
-<div class="btnGrid"><button onclick="downloadCurrent()">Download Video</button><button onclick="downloadCurrent()">Download Audio</button><button id="pipBtn">Picture in Picture</button><button class="coloured" id="rotateBtn">🔄 ROTATE</button></div>
+<div class="btnGrid"><button onclick="downloadCurrent()">Download Video</button><button onclick="downloadCurrent()">Download Audio</button><button id="pipBtn">Picture in Picture</button><button class="coloured" id="rotateBtn">ROTATE</button></div>
 <div class="note">Real TV: No pause, no forward, no seek. You join where live is now.</div>
 <div class="commentBox"><h3>Live Comments - To Admin</h3><input id="commentInput" placeholder="Write comment..."><button onclick="sendComment()">SEND TO ADMIN</button></div>
-<div class="commentList" id="commentList"></div>
 </div>
-<div id="pageAudio" class="page"><div class="section"><h3>🎵 Audio Streams</h3><div id="audioList"><div class="listItem">Loading audio from Admin...</div></div></div></div>
-<div id="pageArtist" class="page"><div class="section"><h3>🎤 Artist Console</h3><p style="color:#aaa;font-size:12px;margin-bottom:12px">Submit to Admin. Admin sees it in Messages - Artist Requests.</p>
+<div id="pageAudio" class="page"><div class="section"><h3>Audio Streams</h3><div id="audioList"><div class="listItem">Loading audio from Admin...</div></div></div></div>
+<div id="pageArtist" class="page"><div class="section"><h3>Artist Console</h3><p style="color:#aaa;font-size:12px;margin-bottom:12px">Submit to Admin. Admin sees it in Messages - Artist Requests.</p>
 <label style="font-size:12px;color:#aaa">Your Name *</label><input id="artistName" placeholder="e.g. Inno">
 <label style="font-size:12px;color:#aaa">Song Title *</label><input id="artistTitle" placeholder="e.g. MEERA">
 <label style="font-size:12px;color:#aaa">WhatsApp / Phone *</label><input id="artistWhatsapp" type="tel" placeholder="e.g. 0770000000">
 <label style="font-size:12px;color:#aaa">MP4 Link OR YouTube Link *</label><input id="artistLink" placeholder="Paste MP4 link or YouTube link">
 <button class="submitBtn" onclick="submitArtistDetails()">SUBMIT TO ADMIN</button></div></div>
-<button id="hitReturnRotate" onclick="doRotate()">✕ EXIT ROTATE</button>
-<div class="bottom"><button class="active" onclick="showPage('Home',this)">🏠<br>Home</button><button onclick="showPage('Audio',this)">🎵<br>Audio Streams</button><button onclick="showPage('Artist',this)">🎤<br>Artist Console</button></div>
+<div id="settingsModal" onclick="if(event.target===this)closeSettings()"><div class="settingsBox"><h3>Settings</h3><button onclick="setWhite()" style="background:#fff;color:#000;border:1px solid #ccc">White Mode</button><button onclick="setDark()" style="background:#000;color:#fff;border:1px solid #333">Dark Mode</button><button onclick="doRotate();closeSettings()" style="background:#ff6a00;color:#fff">Rotate Player</button><button onclick="closeSettings()" style="background:#222;color:#fff">Close</button></div></div>
+<button id="hitReturnRotate" onclick="doRotate()">EXIT ROTATE</button>
+<div class="bottom"><button class="active" onclick="showPage('Home',this)">Home</button><button onclick="showPage('Audio',this)">Audio Streams</button><button onclick="showPage('Artist',this)">Artist Console</button></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:49104b3522d02de64ce3e0"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 let lineup=[],programs=[],overrideData=null,currentItem=null,currentMode='lineup',lineupIdx=0,playTimer=null,ytPlayer=null,ytReady=false,muted=true,hitRotated=false,currentSourceUrl='',notifText='',viewerId='viewer_'+Math.random().toString(36).slice(2,9);
 let mp4El=document.getElementById('mp4Player');
+let liveStartedAt=0, liveTitle='';
 function showPage(p,btn){document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.bottom button').forEach(e=>e.classList.remove('active'));document.getElementById('page'+p).classList.add('active');if(btn)btn.classList.add('active');}
 function doRotate(){hitRotated=!hitRotated;var box=document.getElementById('liveBox');box.classList.toggle('hit-rotated',hitRotated);document.getElementById('hitReturnRotate').style.display=hitRotated?'block':'none';if(hitRotated){try{box.requestFullscreen().catch(()=>{})}catch(e){}}else{try{document.exitFullscreen().catch(()=>{})}catch(e){}}}
 function getYTId(u){if(!u)return null;let m=u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null;}
 function showBlack(cb){let b=document.getElementById('blackScreen');b.style.display='flex';setTimeout(()=>{b.style.display='none';if(cb)cb();},2000);}
-function playItem(item,mode){if(!item)return;clearTimeout(playTimer);currentItem=item;currentMode=mode;document.getElementById('nowTitle').textContent=item.title||'Live';let nx='—';if(mode==='lineup'&&lineup.length)nx=lineup[(lineupIdx+1)%lineup.length]?.title||'—';document.getElementById('nextTitle').textContent=nx;let url=item.url||item.link||'';currentSourceUrl=url;try{db.ref('nowPlaying').set({title:item.title||'Live',type:mode==='program'?'PROGRAM':mode==='override'?'LIVE':'LINEUP',startedAt:Date.now()});}catch(e){}
+function openSettings(){document.getElementById('settingsModal').classList.add('open');}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('open');}
+function setWhite(){document.body.classList.add('light-mode');try{localStorage.setItem('hit_theme','white');}catch(e){}closeSettings();}
+function setDark(){document.body.classList.remove('light-mode');try{localStorage.setItem('hit_theme','dark');}catch(e){}closeSettings();}
+try{if(localStorage.getItem('hit_theme')==='white')document.body.classList.add('light-mode');}catch(e){}
+function getJoinSec(dur,title){if(!liveStartedAt||!liveTitle||liveTitle!==title) return 0;let el=Math.floor((Date.now()-liveStartedAt)/1000);if(el<0) el=0;if(el>=dur) el=el%dur;return el;}
+function playItem(item,mode){if(!item)return;clearTimeout(playTimer);currentItem=item;currentMode=mode;document.getElementById('nowTitle').textContent=item.title||'Live';let nx='—';if(mode==='lineup'&&lineup.length)nx=lineup[(lineupIdx+1)%lineup.length]?.title||'—';document.getElementById('nextTitle').textContent=nx;let url=item.url||item.link||'';currentSourceUrl=url;let dur=parseInt(item.duration)||240;if(mode==='override'&&item.type==='camera'){dur=999999;}
+let isNewLive = (liveTitle!==item.title);if(isNewLive){liveStartedAt=Date.now();liveTitle=item.title||'Live';try{db.ref('nowPlaying').set({title:item.title||'Live',type:mode==='program'?'PROGRAM':mode==='override'?'LIVE':'LINEUP',startedAt:liveStartedAt});}catch(e){}}
+let joinSec=getJoinSec(dur,item.title||'Live');
 let ytid=getYTId(url);
-if(ytid){mp4El.style.display='none';mp4El.pause();document.getElementById('ytPlayerFrame').style.display='block';if(ytPlayer&&ytReady){ytPlayer.loadVideoById({videoId:ytid,startSeconds:0});}else{ytPlayer=new YT.Player('ytPlayerFrame',{height:'100%',width:'100%',videoId:ytid,playerVars:{autoplay:1,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0,fs:0,showinfo:0},events:{onReady:e=>{ytReady=true;try{e.target.setOption('captions','track',{});}catch(err){}if(muted)e.target.mute();else e.target.unMute();e.target.playVideo();}}});}}else if(url){if(ytPlayer&&ytReady)try{ytPlayer.stopVideo();}catch(e){}document.getElementById('ytPlayerFrame').style.display='none';mp4El.style.display='block';mp4El.src=url;mp4El.muted=muted;mp4El.play().catch(()=>{});}
-let dur=parseInt(item.duration)||240;if(mode==='override'&&item.type==='camera'){dur=999999;}
-playTimer=setTimeout(()=>{if(mode==='program'){showBlack(()=>{try{db.ref('programs/'+item.key).remove();}catch(e){}decidePlay();});}else if(mode==='lineup'){lineupIdx=(lineupIdx+1)%lineup.length;decidePlay();}},dur*1000);}
+if(ytid){mp4El.style.display='none';mp4El.pause();document.getElementById('ytPlayerFrame').style.display='block';if(ytPlayer&&ytReady){ytPlayer.loadVideoById({videoId:ytid,startSeconds:joinSec});}else{ytPlayer=new YT.Player('ytPlayerFrame',{height:'100%',width:'100%',videoId:ytid,playerVars:{autoplay:1,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0,fs:0,showinfo:0,start:joinSec},events:{onReady:e=>{ytReady=true;try{e.target.setOption('captions','track',{});}catch(err){}if(muted)e.target.mute();else e.target.unMute();if(joinSec>0){try{e.target.seekTo(joinSec,true);}catch(err){}}e.target.playVideo();}}});}}else if(url){if(ytPlayer&&ytReady)try{ytPlayer.stopVideo();}catch(e){}document.getElementById('ytPlayerFrame').style.display='none';mp4El.style.display='block';mp4El.src=url;mp4El.muted=muted;if(joinSec>0){try{mp4El.currentTime=joinSec;}catch(e){}}mp4El.play().catch(()=>{});}
+if(mode==='override'&&item.type==='camera'){dur=999999;}
+playTimer=setTimeout(()=>{if(mode==='program'){showBlack(()=>{try{db.ref('programs/'+item.key).remove();}catch(e){}decidePlay();});}else if(mode==='lineup'){showBlack(()=>{lineupIdx=(lineupIdx+1)%lineup.length;decidePlay();});}else if(mode==='override'){showBlack(()=>{decidePlay();});}},dur*1000);}
 function getProgramNow(){let now=new Date();let hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return programs.find(p=>p.startTime===hh);}
 function decidePlay(){if(overrideData){if(overrideData.type==='camera'){playItem({title:'CAMERA LIVE - Hit TV by Inno',url:'',type:'camera'},'override');return;}playItem(overrideData,'override');return;}let prog=getProgramNow();if(prog){playItem(prog,'program');return;}if(lineup.length){if(lineupIdx>=lineup.length)lineupIdx=0;playItem(lineup[lineupIdx],'lineup');return;}document.getElementById('nowTitle').textContent='Waiting for Admin...';}
 function onYouTubeIframeAPIReady(){}
-setInterval(()=>{let f=document.querySelector('#ytPlayerFrame iframe');if(f){f.style.transform='scale(2.8) translateY(-2%)';f.style.pointerEvents='none';}},500);
-document.getElementById('tapSoundBtn').onclick=()=>{muted=false;if(ytPlayer&&ytReady){ytPlayer.unMute();ytPlayer.setVolume(100);ytPlayer.playVideo();}if(mp4El){mp4El.muted=false;mp4El.play().catch(()=>{});}document.getElementById('tapSoundBtn').textContent='🔊 SOUND ON';};
+setInterval(()=>{let f=document.querySelector('#ytPlayerFrame iframe');if(f){f.style.transform='scale(4.5) translateY(0%)';f.style.pointerEvents='none';}},500);
+document.getElementById('tapSoundBtn').onclick=()=>{muted=false;if(ytPlayer&&ytReady){ytPlayer.unMute();ytPlayer.setVolume(100);ytPlayer.playVideo();setTimeout(()=>{try{ytPlayer.unMute();ytPlayer.playVideo();}catch(e){}},500);}if(mp4El){mp4El.muted=false;mp4El.volume=1;mp4El.play().catch(()=>{});}document.getElementById('tapSoundBtn').textContent='SOUND ON';};
 document.getElementById('rotateBtn').onclick=doRotate;
 document.getElementById('pipBtn').onclick=()=>{if(mp4El&&document.pictureInPictureEnabled&&mp4El.src)mp4El.requestPictureInPicture().catch(()=>alert('PiP only for MP4 videos'));else alert('PiP only for MP4 videos');};
-function sendComment(){let t=document.getElementById('commentInput').value.trim();if(!t)return;db.ref('comments').push({text:t,time:Date.now()});document.getElementById('commentInput').value='';alert('Comment sent to Admin');}
+function sendComment(){let t=document.getElementById('commentInput').value.trim();if(!t)return;db.ref('comments').push({text:t,time:Date.now()});document.getElementById('commentInput').value='';alert('Sent to Admin');}
 function downloadCurrent(){if(!currentSourceUrl)return alert('No video playing yet');let a=document.createElement('a');a.href=currentSourceUrl;a.target='_blank';a.click();}
 function submitArtistDetails(){let n=document.getElementById('artistName').value.trim();let s=document.getElementById('artistTitle').value.trim();let w=document.getElementById('artistWhatsapp').value.trim();let l=document.getElementById('artistLink').value.trim();if(!n)return alert('Enter Name');if(!s)return alert('Enter Song Title');if(!w)return alert('Enter WhatsApp');if(!l)return alert('Paste Link');db.ref('requests').push({name:n,song:s,phone:w,link:l,time:Date.now()}).then(()=>{alert('Sent to Admin! Thank you '+n);document.getElementById('artistName').value='';document.getElementById('artistTitle').value='';document.getElementById('artistWhatsapp').value='';document.getElementById('artistLink').value='';});}
-function showNotif(){alert(notifText||'No notification from Admin');}
+function showNotif(){openSettings();}
+db.ref('nowPlaying').on('value',s=>{let v=s.val();if(v&&v.startedAt){liveStartedAt=v.startedAt;liveTitle=v.title||'';}});
 db.ref('lineup').on('value',s=>{let v=s.val()||{};lineup=Object.keys(v).map(k=>({...v[k],key:k})).sort((a,b)=>(a.order||0)-(b.order||0));if(!currentItem)decidePlay();});
 db.ref('programs').on('value',s=>{let v=s.val()||{};programs=Object.keys(v).map(k=>({...v[k],key:k}));let p=getProgramNow();if(p&&currentMode!=='program')decidePlay();});
 db.ref('liveOverride').on('value',s=>{overrideData=s.val();decidePlay();});
 db.ref('control').on('value',s=>{let c=s.val();if(!c)return;if(c.action==='next'){if(currentMode==='lineup'){lineupIdx=(lineupIdx+1)%lineup.length;decidePlay();}else decidePlay();}if(c.action==='restart'){lineupIdx=0;decidePlay();}if(c.action==='stopProgram'&&currentItem){showBlack(()=>{decidePlay();});}db.ref('control').remove();});
 db.ref('ticker').on('value',s=>{let t=s.val();document.getElementById('tickerText').textContent=t?.text||'Hi viewers thanks for watching hit TV App';document.getElementById('tickerBlue').textContent=t?.text||'... and others shows . Thank you';});
-db.ref('notification').on('value',s=>{notifText=s.val()?.text||'';if(notifText)alert('🔔 '+notifText);});
+db.ref('notification').on('value',s=>{notifText=s.val()?.text||'';});
 db.ref('audioStreams').on('value',s=>{let a=s.val()||{};let el=document.getElementById('audioList');let k=Object.keys(a);if(!k.length){el.innerHTML='<div class="listItem">No audio yet from Admin.</div>';return;}el.innerHTML=k.map(key=>`<div class="listItem"><b>${a[key].title||'Audio'}</b><br><small>${a[key].detail||''}</small><br><audio controls src="${a[key].url||''}" style="width:100%;margin-top:8px"></audio></div>`).join('');});
-db.ref('comments').on('value',s=>{let c=s.val()||{};document.getElementById('commentList').innerHTML=Object.keys(c).slice(-5).map(k=>`<div class="listItem">${c[k].text||''}</div>`).join('');});
 try{db.ref('viewers/'+viewerId).set({name:'Viewer',online:true,lastSeen:Date.now(),lastSeenText:new Date().toLocaleString()});db.ref('users/'+viewerId).set({name:'Viewer',online:true,lastSeen:Date.now(),lastSeenText:new Date().toLocaleString()});setInterval(()=>{db.ref('viewers/'+viewerId).update({online:true,lastSeen:Date.now()});db.ref('users/'+viewerId).update({online:true,lastSeen:Date.now()});},30000);window.addEventListener('beforeunload',()=>{db.ref('viewers/'+viewerId).update({online:false});db.ref('users/'+viewerId).update({online:false});});}catch(e){}
 setInterval(()=>{let p=getProgramNow();if(p&&currentMode!=='program'&&!overrideData)decidePlay();},30000);
 </script></body></html>
