@@ -434,4 +434,139 @@ setTimeout(forceSound,1000);
     startEngine();
 
 })();
+    // ===== HIT TV: RESYNC WHEN RETURNING TO APP =====
+
+let hitResumeTimer = null;
+
+document.addEventListener('visibilitychange', function(){
+
+    if(document.hidden) return;
+
+    clearTimeout(hitResumeTimer);
+
+    hitResumeTimer = setTimeout(function(){
+
+        if(!currentItem || isSwitching) return;
+
+        // Recalculate the current playback position.
+        let duration = parseInt(currentItem.duration) || 240;
+
+        let elapsed = getJoinSec(
+            duration,
+            currentItem.title || 'Live'
+        );
+
+        let url = currentItem.url || currentItem.link || '';
+        let ytId = getYTId(url);
+
+        try {
+            if(ytId && ytPlayer && ytReady){
+
+                let videoData = ytPlayer.getVideoData();
+                let playingId = videoData ? videoData.video_id : '';
+
+                // Replace stale video if the player has the wrong song.
+                if(playingId !== ytId){
+                    ytPlayer.loadVideoById({
+                        videoId: ytId,
+                        startSeconds: elapsed
+                    });
+                } else {
+                    ytPlayer.seekTo(elapsed, true);
+                    ytPlayer.playVideo();
+                }
+
+            } else if(url && !ytId && mp4El){
+
+                if(mp4El.src !== new URL(url, location.href).href){
+                    mp4El.src = url;
+                }
+
+                mp4El.currentTime = elapsed;
+                mp4El.play().catch(()=>{});
+            }
+
+        } catch(e){
+            console.log('Hit TV resume error:', e);
+        }
+
+        forceSound();
+
+    }, 500);
+
+});
+
+window.addEventListener('focus', function(){
+    if(!document.hidden){
+        forceSound();
+    }
+});
+    // ===== HIT TV AUTOMATIC 2-SECOND BLACK TRANSITION =====
+
+function nextTrack() {
+    if (isSwitching) return;
+
+    isSwitching = true;
+
+    clearTimeout(playTimer);
+    clearInterval(ytCheckTimer);
+    clearTimeout(ytErrorTimer);
+
+    const holder = document.getElementById('playerHolder');
+
+    // Create black overlay INSIDE PLAYER ONLY
+    let screen = document.getElementById('hitTVAutoBlack');
+
+    if (!screen) {
+        screen = document.createElement('div');
+        screen.id = 'hitTVAutoBlack';
+
+        Object.assign(screen.style, {
+            position: 'absolute',
+            inset: '0',
+            background: '#000',
+            zIndex: '9999',
+            display: 'none',
+            pointerEvents: 'none'
+        });
+
+        holder.appendChild(screen);
+    }
+
+    // Stop current media
+    try {
+        if (ytPlayer && ytReady) ytPlayer.stopVideo();
+    } catch(e) {}
+
+    try {
+        if (mp4El) mp4El.pause();
+    } catch(e) {}
+
+    // Show black for exactly 2 seconds
+    screen.style.display = 'block';
+
+    setTimeout(function() {
+
+        if (currentMode === 'program') {
+
+            if (currentItem && currentItem.key) {
+                db.ref('programs/' + currentItem.key).remove();
+            }
+
+        } else if (currentMode === 'lineup') {
+
+            if (lineup.length) {
+                lineupIdx = (lineupIdx + 1) % lineup.length;
+            }
+
+        }
+
+        isSwitching = false;
+
+        screen.style.display = 'none';
+
+        decidePlay();
+
+    }, 2000);
+}
 </script></body></html>
