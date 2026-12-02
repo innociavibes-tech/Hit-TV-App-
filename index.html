@@ -16,12 +16,12 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .adminRight{display:flex;gap:6px;align-items:center}
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
 .tapSound{background:#007bff;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:900}
-/* FIX 1 - YOUR SIZE - FULL WIDTH 340px TALL 4:3 */
-#liveBox{position:relative;width:100%;margin:0;height:340px;aspect-ratio:4/3;background:#000;overflow:hidden;border:0}
+/* FIX 1 - SIZE LIKE YOUR SCREENSHOT - 4:3, SMALL SIDE SPACE, NOT TOO BIG */
+#liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;height:auto;aspect-ratio:4/3;background:#000;overflow:hidden;border:0;border-radius:12px}
 #playerHolder{position:absolute;inset:0;overflow:hidden;background:#000}
+/* FIX 1b - YOUTUBE FEED THE SCREEN - ZOOM / COVER - NO BLACK BARS */
 #ytPlayerFrame{position:absolute;inset:0;overflow:hidden;background:#000}
-#ytPlayerFrame iframe{width:100%!important;height:100%!important;border:0;pointer-events:none!important;object-fit:cover}
-/* FIX 3 - BLOCK ALL YOUTUBE CLICKS - NO PAUSE NO STOP */
+#ytPlayerFrame iframe{width:178%!important;height:178%!important;border:0;pointer-events:none!important;position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;object-fit:cover}
 #blockClick{position:absolute;inset:0;z-index:50;background:transparent}
 .ytCoverTop{position:absolute;top:0;left:0;right:0;height:18%;background:#000;z-index:20;pointer-events:none}
 .ytCoverBottom{position:absolute;bottom:0;left:0;right:0;height:18%;background:#000;z-index:20;pointer-events:none}
@@ -53,7 +53,7 @@ input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:
 .bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
 .bottom button svg{width:22px;height:22px}
-#liveBox.hit-rotated{position:fixed!important;top:50%!important;left:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999!important;margin:0}
+#liveBox.hit-rotated{position:fixed!important;top:50%!important;left:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999!important;margin:0;border-radius:0}
 #hitReturnRotate{display:none;position:fixed;z-index:10000;top:14px;right:14px;background:#ff6a00;color:#fff;padding:14px 18px;border-radius:10px;font-weight:800;border:0}
 #settingsModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99999;align-items:center;justify-content:center}
 #settingsModal.open{display:flex}
@@ -64,7 +64,6 @@ input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:
 .toggle:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s}
 .toggle.on{background:#007bff}.toggle.on:after{left:27px}
 .settingsBox .closeBtn{width:100%;padding:14px;margin-top:14px;border:0;border-radius:10px;font-weight:800;background:#222;color:#fff}
-/* FIX 4 - THEME FILLS WHOLE SCREEN */
 body.light-mode{background:#fff!important;color:#000}
 body.light-mode .top,body.light-mode .bottom,body.light-mode .adminRow,body.light-mode .section{background:#fff!important;color:#000}
 body.light-mode .bottom button{color:#666}
@@ -108,7 +107,8 @@ body.darkblue-mode .settingsBox .closeBtn{background:#000;color:#fff}
 <button class="submitBtn" onclick="submitArtistDetails()">SUBMIT TO ADMIN</button></div></div>
 <div id="settingsModal" onclick="if(event.target===this)closeSettings()"><div class="settingsBox"><h3>Settings</h3><div class="setRow"><span>White Mode</span><div class="toggle" id="toggleWhite" onclick="toggleTheme('white')"></div></div><div class="setRow"><span>Dark Blue Mode</span><div class="toggle" id="toggleBlue" onclick="toggleTheme('darkblue')"></div></div><div class="setRow"><span>Rotate Player Only</span><div class="toggle" id="toggleRotate" onclick="toggleRotate()"></div></div><div class="setRow"><span>Sound Always ON</span><div class="toggle on" id="toggleSound" onclick="toggleSoundSetting()"></div></div><button class="closeBtn" onclick="closeSettings()">Close</button></div></div>
 <button id="hitReturnRotate" onclick="doRotate()">EXIT ROTATE</button>
-<div class="bottom"><button class="active" onclick="showPage('Home',this)">Home</button><button onclick="showPage('Audio',this)">Audio Streams</button><button onclick="showPage('Artist',this)">Artist Console</button></div>
+<!-- FIX 2 - TABS BACK - PROFESSIONAL ICONS -->
+<div class="bottom"><button class="active" onclick="showPage('Home',this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg>Home</button><button onclick="showPage('Audio',this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>Audio Streams</button><button onclick="showPage('Artist',this)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm7-3a7 7 0 0 1-14 0H3a9 9 0 0 0 18 0h-2zM11 19h2v3h-2z"/></svg>Artist Console</button></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:49104b3522d02de64ce3e0"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
@@ -116,6 +116,8 @@ let lineup=[],programs=[],overrideData=null,currentItem=null,currentMode='lineup
 try{if(localStorage.getItem('hit_sound')==='off')muted=true;else muted=false;}catch(e){muted=false;}
 let mp4El=document.getElementById('mp4Player');
 let liveStartedAt=0,liveTitle='';
+/* FIX 3 - NO REPEAT - GUARD SO NEXT SONG RUNS ONLY ONCE */
+let isSwitching=false,ytCheckTimer=null;
 function showPage(p,btn){document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.bottom button').forEach(e=>e.classList.remove('active'));document.getElementById('page'+p).classList.add('active');if(btn)btn.classList.add('active');}
 function doRotate(){hitRotated=!hitRotated;var box=document.getElementById('liveBox');box.classList.toggle('hit-rotated',hitRotated);document.getElementById('hitReturnRotate').style.display=hitRotated?'block':'none';document.getElementById('toggleRotate').classList.toggle('on',hitRotated);}
 function toggleRotate(){doRotate();}
@@ -126,13 +128,16 @@ function syncToggles(){try{let th=localStorage.getItem('hit_theme')||'';document
 function toggleTheme(mode){let cur='';try{cur=localStorage.getItem('hit_theme')||'';}catch(e){}let next='';if(cur!==mode)next=mode;try{localStorage.setItem('hit_theme',next);}catch(e){}document.body.classList.remove('light-mode','darkblue-mode');if(next==='white')document.body.classList.add('light-mode');if(next==='darkblue')document.body.classList.add('darkblue-mode');syncToggles();}
 function toggleSoundSetting(){let isOff=false;try{isOff=localStorage.getItem('hit_sound')==='off';if(isOff){localStorage.setItem('hit_sound','on');muted=false;}else{localStorage.setItem('hit_sound','off');muted=true;}}catch(e){}forceSound();syncToggles();}
 try{let th=localStorage.getItem('hit_theme')||'';if(th==='white')document.body.classList.add('light-mode');if(th==='darkblue')document.body.classList.add('darkblue-mode');}catch(e){}
-function forceSound(){if(muted)return;if(ytPlayer&&ytReady){try{ytPlayer.unMute();ytPlayer.setVolume(100);ytPlayer.playVideo();}catch(e){}}if(mp4El){mp4El.muted=false;mp4El.volume=1;if(mp4El.src)mp4El.play().catch(()=>{});}document.getElementById('tapSoundBtn').textContent='SOUND ON';}
+/* FIX 3 - forceSound must NEVER restart an ended video */
+function forceSound(){if(muted||isSwitching)return;if(ytPlayer&&ytReady){try{let st=ytPlayer.getPlayerState();if(st===0)return;ytPlayer.unMute();ytPlayer.setVolume(100);if(st===2)ytPlayer.playVideo();}catch(e){}}if(mp4El){mp4El.muted=false;mp4El.volume=1;if(mp4El.src&&!mp4El.ended)mp4El.play().catch(()=>{});}document.getElementById('tapSoundBtn').textContent='SOUND ON';}
 function getJoinSec(dur,title){if(!liveStartedAt||!liveTitle||liveTitle!==title)return 0;let el=Math.floor((Date.now()-liveStartedAt)/1000);if(el<0)el=0;if(el>=dur)el=el%dur;return el;}
-function nextTrack(){clearTimeout(playTimer);if(currentMode==='program'){try{db.ref('programs/'+currentItem.key).remove();}catch(e){}decidePlay();}else if(currentMode==='lineup'){lineupIdx=(lineupIdx+1)%lineup.length;decidePlay();}else{decidePlay();}}
-function playItem(item,mode){if(!item)return;clearTimeout(playTimer);currentItem=item;currentMode=mode;document.getElementById('nowTitle').textContent=item.title||'Live';let nx='—';if(mode==='lineup'&&lineup.length)nx=lineup[(lineupIdx+1)%lineup.length]?.title||'—';document.getElementById('nextTitle').textContent=nx;let url=item.url||item.link||'';currentSourceUrl=url;let dur=parseInt(item.duration)||240;if(mode==='override'&&item.type==='camera'){dur=999999;}
+function nextTrack(){if(isSwitching)return;isSwitching=true;clearTimeout(playTimer);clearInterval(ytCheckTimer);try{if(ytPlayer&&ytReady)ytPlayer.stopVideo();}catch(e){}if(currentMode==='program'){try{db.ref('programs/'+currentItem.key).remove();}catch(e){}setTimeout(()=>{isSwitching=false;decidePlay();},50);}else if(currentMode==='lineup'){lineupIdx=(lineupIdx+1)%lineup.length;setTimeout(()=>{isSwitching=false;decidePlay();},50);}else{setTimeout(()=>{isSwitching=false;decidePlay();},50);}}
+/* FIX 3 - Watch real YouTube time, switch 2 sec BEFORE end so refresh/replay button NEVER shows */
+function startYTChecker(){clearInterval(ytCheckTimer);ytCheckTimer=setInterval(()=>{if(!ytPlayer||!ytReady||isSwitching)return;try{let d=ytPlayer.getDuration();let c=ytPlayer.getCurrentTime();let st=ytPlayer.getPlayerState();if(st===0){nextTrack();return;}if(d>0&&c>0&&d-c<2){nextTrack();}}catch(e){}},1000);}
+function playItem(item,mode){if(!item||isSwitching&&item===currentItem)return;clearTimeout(playTimer);clearInterval(ytCheckTimer);isSwitching=false;currentItem=item;currentMode=mode;document.getElementById('nowTitle').textContent=item.title||'Live';let nx='—';if(mode==='lineup'&&lineup.length)nx=lineup[(lineupIdx+1)%lineup.length]?.title||'—';document.getElementById('nextTitle').textContent=nx;let url=item.url||item.link||'';currentSourceUrl=url;let dur=parseInt(item.duration)||240;if(mode==='override'&&item.type==='camera'){dur=999999;}
 let joinSec=getJoinSec(dur,item.title||'Live');
 let ytid=getYTId(url);
-if(ytid){mp4El.style.display='none';mp4El.pause();document.getElementById('ytPlayerFrame').style.display='block';if(ytPlayer&&ytReady){ytPlayer.loadVideoById({videoId:ytid,startSeconds:joinSec});setTimeout(forceSound,800);}else{ytPlayer=new YT.Player('ytPlayerFrame',{height:'100%',width:'100%',videoId:ytid,playerVars:{autoplay:1,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0,fs:0,showinfo:0,start:joinSec},events:{onReady:e=>{ytReady=true;if(muted)e.target.mute();else e.target.unMute();if(joinSec>0){try{e.target.seekTo(joinSec,true);}catch(err){}}e.target.playVideo();setTimeout(forceSound,800);},onStateChange:e=>{if(e.data===0){nextTrack();}if(e.data===2){try{e.target.playVideo();}catch(err){}}}}});}}else if(url){if(ytPlayer&&ytReady)try{ytPlayer.stopVideo();}catch(e){}document.getElementById('ytPlayerFrame').style.display='none';mp4El.style.display='block';mp4El.src=url;mp4El.muted=muted;mp4El.onended=()=>nextTrack();if(joinSec>0){try{mp4El.currentTime=joinSec;}catch(e){}}mp4El.play().catch(()=>{});setTimeout(forceSound,500);}
+if(ytid){mp4El.style.display='none';mp4El.pause();document.getElementById('ytPlayerFrame').style.display='block';if(ytPlayer&&ytReady){ytPlayer.loadVideoById({videoId:ytid,startSeconds:joinSec});setTimeout(forceSound,800);startYTChecker();}else{ytPlayer=new YT.Player('ytPlayerFrame',{height:'100%',width:'100%',videoId:ytid,playerVars:{autoplay:1,controls:0,disablekb:1,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0,fs:0,showinfo:0,loop:0,playlist:'',start:joinSec},events:{onReady:e=>{ytReady=true;if(muted)e.target.mute();else e.target.unMute();if(joinSec>0){try{e.target.seekTo(joinSec,true);}catch(err){}}e.target.playVideo();setTimeout(forceSound,800);startYTChecker();},onStateChange:e=>{if(e.data===0){nextTrack();}if(e.data===2&&!isSwitching){try{e.target.playVideo();}catch(err){}}}}});}}else if(url){if(ytPlayer&&ytReady)try{ytPlayer.stopVideo();}catch(e){}document.getElementById('ytPlayerFrame').style.display='none';mp4El.style.display='block';mp4El.src=url;mp4El.muted=muted;mp4El.loop=false;mp4El.onended=()=>nextTrack();if(joinSec>0){try{mp4El.currentTime=joinSec;}catch(e){}}mp4El.play().catch(()=>{});setTimeout(forceSound,500);}
 playTimer=setTimeout(()=>{nextTrack();},dur*1000);}
 function getProgramNow(){let now=new Date();let hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');return programs.find(p=>p.startTime===hh);}
 function decidePlay(){if(overrideData){if(overrideData.type==='camera'){playItem({title:'CAMERA LIVE - Hit TV by Inno',url:'',type:'camera'},'override');return;}playItem(overrideData,'override');return;}let prog=getProgramNow();if(prog){playItem(prog,'program');return;}if(lineup.length){if(lineupIdx>=lineup.length)lineupIdx=0;playItem(lineup[lineupIdx],'lineup');return;}document.getElementById('nowTitle').textContent='Waiting for Admin...';}
