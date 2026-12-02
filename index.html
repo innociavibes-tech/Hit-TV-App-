@@ -162,4 +162,276 @@ db.ref('audioStreams').on('value',s=>{let a=s.val()||{};let el=document.getEleme
 try{db.ref('viewers/'+viewerId).set({name:'Viewer',online:true,lastSeen:Date.now(),lastSeenText:new Date().toLocaleString()});db.ref('users/'+viewerId).set({name:'Viewer',online:true,lastSeen:Date.now(),lastSeenText:new Date().toLocaleString()});setInterval(()=>{db.ref('viewers/'+viewerId).update({online:true,lastSeen:Date.now()});db.ref('users/'+viewerId).update({online:true,lastSeen:Date.now()});},30000);window.addEventListener('beforeunload',()=>{db.ref('viewers/'+viewerId).update({online:false});db.ref('users/'+viewerId).update({online:false});});}catch(e){}
 setInterval(()=>{let p=getProgramNow();if(p&&currentMode!=='program'&&!overrideData)decidePlay();},30000);
 setTimeout(forceSound,1000);
+// =============================================
+// HIT TV BY INNO - AUTOMATIC TV PLAYBACK ENGINE
+// Shared timeline + automatic 2-second transition
+// =============================================
+
+(function () {
+    const channelRef = db.ref('channelState');
+    const anchorRef = db.ref('channelState/anchorAt');
+
+    let channelAnchor = 0;
+    let activeSignature = '';
+    let autoBlack = null;
+    let autoBlackTimer = null;
+    let schedulerTimer = null;
+    let currentSlot = null;
+    let programSignature = '';
+
+    // Black overlay belongs ONLY inside playerHolder
+    function createAutoBlack() {
+        const holder = document.getElementById('playerHolder');
+        if (!holder) return;
+
+        let overlay = document.getElementById('hitTVAutoBlack');
+
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.id = 'hitTVAutoBlack';
+
+            Object.assign(overlay.style, {
+                position: 'absolute',
+                inset: '0',
+                width: '100%',
+                height: '100%',
+                background: '#000',
+                zIndex: '40',
+                display: 'none',
+                pointerEvents: 'none'
+            });
+
+            holder.appendChild(overlay);
+        }
+
+        autoBlack = overlay;
+    }
+
+    function showAutoBlack() {
+        createAutoBlack();
+        if (!autoBlack) return;
+
+        clearTimeout(autoBlackTimer);
+        autoBlack.style.display = 'block';
+    }
+
+    function hideAutoBlack() {
+        if (autoBlack) autoBlack.style.display = 'none';
+        clearTimeout(autoBlackTimer);
+    }
+
+    // Establish ONE shared starting point in Firebase.
+    // All viewers calculate playback from this timestamp.
+    async function establishAnchor() {
+        try {
+            const result = await anchorRef.transaction(function (value) {
+                return value || Date.now();
+            });
+
+            channelAnchor = Number(result.snapshot.val()) || Date.now();
+
+        } catch (error) {
+            console.log('Hit TV anchor error:', error);
+            channelAnchor = Date.now();
+        }
+    }
+
+    function getPlaylist() {
+        return (lineup || []).filter(item => {
+            return item && (item.url || item.link);
+        });
+    }
+
+    // Calculate the same song and elapsed position for every viewer.
+    function calculateSlot() {
+        const list = getPlaylist();
+
+        if (!list.length || !channelAnchor) return null;
+
+        const now = Date.now();
+        const elapsed = Math.max(0, now - channelAnchor);
+
+        let cycleLength = 0;
+
+        list.forEach(item => {
+            cycleLength += Math.max(1, parseInt(item.duration) || 240) * 1000;
+            cycleLength += 2000;
+        });
+
+        if (!cycleLength) return null;
+
+        let position = elapsed % cycleLength;
+
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            const duration = Math.max(1, parseInt(item.duration) || 240) * 1000;
+
+            if (position < duration) {
+                return {
+                    item: item,
+                    index: i,
+                    offset: Math.floor(position / 1000),
+                    startedAt: now - position,
+                    signature: 'lineup_' + item.key + '_' +
+                        (channelAnchor + (elapsed - position))
+                };
+            }
+
+            position -= duration;
+
+            // Two-second black transition
+            if (position < 2000) {
+                return {
+                    black: true,
+                    signature: 'black_' + Math.floor(now / 2000)
+                };
+            }
+
+            position -= 2000;
+        }
+
+        return null;
+    }
+
+    // Prevent old local timers from controlling the shared timeline.
+    const originalPlayItem = playItem;
+
+    playItem = function (item, mode) {
+        clearTimeout(playTimer);
+        clearInterval(ytCheckTimer);
+        clearTimeout(ytErrorTimer);
+
+        const result = originalPlayItem(item, mode);
+
+        // Shared scheduler, not individual browser timers,
+        // determines when the next item begins.
+        clearTimeout(playTimer);
+        clearInterval(ytCheckTimer);
+
+        return result;
+    };
+
+    // Disable the old local YouTube timer.
+    startYTChecker = function () {};
+
+    // Old local end events must not independently advance the lineup.
+    nextTrack = function () {
+        console.log('Hit TV: Shared scheduler controls automatic playback.');
+    };
+
+    // Main shared playback decision
+    function runChannel() {
+        if (!channelAnchor) return;
+
+        // Instant Live takes priority
+        if (overrideData) {
+            const sig = 'override_' +
+                (overrideData.title || '') + '_' +
+                (overrideData.url || '') + '_' +
+                (overrideData.startedAt || '');
+
+            if (activeSignature !== sig) {
+                activeSignature = sig;
+                hideAutoBlack();
+                originalPlayItem(overrideData, 'override');
+                clearTimeout(playTimer);
+                clearInterval(ytCheckTimer);
+            }
+
+            return;
+        }
+
+        // Scheduled program takes priority over lineup
+        const program = getProgramNow();
+
+        if (program) {
+            const sig = 'program_' + program.key;
+
+            if (programSignature !== sig) {
+                programSignature = sig;
+                activeSignature = sig;
+
+                const parts = (program.startTime || '00:00').split(':');
+                const start = new Date();
+                start.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
+
+                liveStartedAt = start.getTime();
+                liveTitle = program.title || '';
+
+                hideAutoBlack();
+                originalPlayItem(program, 'program');
+
+                clearTimeout(playTimer);
+                clearInterval(ytCheckTimer);
+            }
+
+            return;
+        }
+
+        programSignature = '';
+
+        const slot = calculateSlot();
+        if (!slot) return;
+
+        if (slot.black) {
+            if (activeSignature !== slot.signature) {
+                activeSignature = slot.signature;
+                showAutoBlack();
+
+                try {
+                    if (ytPlayer && ytReady) ytPlayer.pauseVideo();
+                    if (mp4El) mp4El.pause();
+                } catch (e) {}
+            }
+
+            return;
+        }
+
+        if (activeSignature !== slot.signature) {
+            activeSignature = slot.signature;
+            currentSlot = slot;
+
+            lineupIdx = slot.index;
+            liveStartedAt = slot.startedAt;
+            liveTitle = slot.item.title || '';
+
+            hideAutoBlack();
+
+            originalPlayItem(slot.item, 'lineup');
+
+            // The shared clock controls the next transition.
+            clearTimeout(playTimer);
+            clearInterval(ytCheckTimer);
+        }
+    }
+
+    // Listen for changes to the shared timeline anchor.
+    anchorRef.on('value', function (snapshot) {
+        const value = Number(snapshot.val() || 0);
+
+        if (value && value !== channelAnchor) {
+            channelAnchor = value;
+            activeSignature = '';
+            runChannel();
+        }
+    });
+
+    // Start the shared scheduler after Firebase is ready.
+    async function startEngine() {
+        createAutoBlack();
+
+        await establishAnchor();
+
+        activeSignature = '';
+
+        runChannel();
+
+        schedulerTimer = setInterval(runChannel, 500);
+
+        console.log('Hit TV automatic shared playback started.');
+    }
+
+    startEngine();
+
+})();
 </script></body></html>
