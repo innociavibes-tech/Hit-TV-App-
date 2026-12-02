@@ -14,11 +14,12 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .logo span{color:#2b3cff}
 .settingsBtn{background:#111;color:#ddd;border:1px solid #333;padding:8px 16px;border-radius:20px;font-size:13px}
 
-/* --- ADMIN ROW - NO TAP FOR SOUND --- */
+/* --- ADMIN ROW - LIVE 24/7 ONLY --- */
 .adminRow{display:flex;justify-content:space-between;align-items:center;padding:12px;gap:8px;background:#000}
-.adminRow b{font-size:15px}
+.adminRow b{font-size:12px;font-weight:800;letter-spacing:.5px;color:#fff}
 .adminRight{display:flex;gap:6px;align-items:center}
-.livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
+.livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px}
+.liveDot{width:8px;height:8px;background:#ff0000;border-radius:50%;display:inline-block}
 
 /* --- VIDEO BOX - 4:3 --- */
 #liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;height:auto;aspect-ratio:4/3;background:#000;overflow:hidden;border:0;border-radius:12px}
@@ -56,11 +57,11 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:10px;margin:6px 0 12px;font-size:14px}
 .submitBtn{width:100%;background:#ff6a00;color:#fff;padding:15px;border-radius:10px;font-weight:900;font-size:15px;border:0}
 
-/* --- BOTTOM TABS --- */
+/* --- BOTTOM TABS - PROFESSIONAL SVG --- */
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #222;display:flex;z-index:100}
 .bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
-.bottom button svg{width:22px;height:22px}
+.bottom button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -71,11 +72,11 @@ input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:
   <button class="settingsBtn" onclick="openSettings()">Settings</button>
 </div>
 
-<!-- ADMIN ROW - NO TAP FOR SOUND HERE -->
+<!-- ADMIN ROW - LIVE 24/7 ONLY, NO EMOJI -->
 <div class="adminRow">
-  <b>🎙️ Hit TV - 5 - OFFICIAL</b>
+  <b>LIVE 24/7</b>
   <div class="adminRight">
-    <span class="livePill">🔴 LIVE • 24</span>
+    <span class="livePill"><span class="liveDot"></span> LIVE &bull; 24</span>
   </div>
 </div>
 
@@ -99,28 +100,37 @@ input{width:100%;background:#222;color:#fff;border:0;padding:14px;border-radius:
   <div><small>NEXT</small><b id="nextText">Coming Up Next</b></div>
 </div>
 
-<!-- BUTTONS -->
+<!-- BUTTONS - NEW NAMES, ONLY ROTATE IS ORANGE -->
 <div class="btnGrid">
-  <button class="coloured">📺 Watch Live</button>
-  <button>🎵 Audio Streams</button>
-  <button>📅 Programme</button>
-  <button>💬 Comments</button>
+  <button>Download Video</button>
+  <button>Download Audio</button>
+  <button>Picture in Picture</button>
+  <button class="coloured">Rotate</button>
 </div>
 
 <p class="note">You are watching Hit TV by Inno - Live</p>
 
 <!-- COMMENT BOX -->
 <div class="commentBox">
-  <h3>💬 Leave a Comment</h3>
+  <h3>Leave a Comment</h3>
   <input type="text" placeholder="Write your comment...">
   <button>Send Comment</button>
 </div>
 
-<!-- BOTTOM TABS -->
+<!-- BOTTOM TABS - PROFESSIONAL, NO EMOJI -->
 <div class="bottom">
-  <button class="active">🏠<span>Home</span></button>
-  <button>🎵<span>Audio</span></button>
-  <button>🎤<span>Artist</span></button>
+  <button class="active">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+    <span>Home</span>
+  </button>
+  <button>
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <span>Audio</span>
+  </button>
+  <button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>
+    <span>Artist</span>
+  </button>
 </div>
 
 <script>
