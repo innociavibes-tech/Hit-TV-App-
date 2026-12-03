@@ -14,12 +14,10 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
 #playerWrap{position:relative;width:calc(100% - 24px);margin:0 12px}
 #liveBox{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;transition:all .3s}
-/* ROTATED = FULL SCREEN - FILLS WHOLE PHONE - NO BLACK BARS */
 #liveBox.rotated{position:fixed!important;left:50%!important;top:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999;border-radius:0;aspect-ratio:auto}
 #liveBox iframe{position:absolute;left:50%;top:50%;width:178%!important;height:178%!important;transform:translate(-50%,-50%)!important;border:0}
 #liveBox video{width:100%;height:100%;object-fit:cover}
 #exitRotateBtn{display:none;background:#ff0000;color:#fff;border:0;padding:12px;border-radius:10px;width:calc(100% - 24px);margin:10px 12px 0;font-weight:900}
-/* Exit button must stay on top when fullscreen */
 #exitRotateBtn.show{display:block;position:fixed;top:10px;left:12px;right:12px;width:auto;z-index:10000}
 .ticker-blue{background:#1a5cff;padding:10px 12px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
 .ticker-blue span{display:inline-block;padding-left:100%;font-size:13px;font-weight:600;animation:hitMove 18s linear infinite}
@@ -41,6 +39,13 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
 .bottom button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* NEW 1 - COMMENT POPUP ONLY */
+#commentPopup{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.7);z-index:20000;align-items:center;justify-content:center}
+#commentPopup.show{display:flex}
+#commentPopup .popBox{background:#111;border:1px solid #333;border-radius:16px;padding:24px 20px;width:calc(100% - 48px);max-width:320px;text-align:center}
+#commentPopup .popBox b{font-size:17px}
+#commentPopup .popBox p{color:#aaa;font-size:13px;margin:8px 0 16px}
+#commentPopup .popBox button{background:#007bff;color:#fff;border:0;padding:12px;width:100%;border-radius:10px;font-weight:900}
 </style>
 </head>
 <body>
@@ -80,6 +85,9 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
   <button id="tab-artist" onclick="showPage('artist')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>Artist</span></button>
 </div>
 
+<!-- NEW 1 - COMMENT POPUP -->
+<div id="commentPopup"><div class="popBox"><b>✅ Comment Sent</b><p>Comment sent to Admin</p><button onclick="closeCommentPopup()">OK</button></div></div>
+
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
@@ -87,30 +95,66 @@ const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomai
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 
 let currentVideo = "";
+let currentSeek = 0;
+let lineupData = null;
 function getYouTubeId(url){
   let m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return m ? m[1] : null;
 }
-function loadVideo(link){
-  if(!link || link === currentVideo) return;
-  currentVideo = link;
+// NEW 2+3 - LOAD WITH SEEK = JOIN IN MIDDLE
+function loadVideo(link, seekSec){
+  seekSec = seekSec || 0;
+  let key = link + "|" + Math.floor(seekSec/5);
+  if(key === currentVideo) return;
+  currentVideo = key;
   const box = document.getElementById('liveBox');
   const ytId = getYouTubeId(link);
   if(ytId){
-    box.innerHTML = '<iframe id="ytFrame" src="https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=0&playsinline=1&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
+    box.innerHTML = '<iframe id="ytFrame" src="https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=0&playsinline=1&start='+Math.floor(seekSec)+'&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
   } else if(link.includes('.mp4')){
     box.innerHTML = '<video id="mp4Vid" src="'+link+'" autoplay playsinline controls></video>';
-    let v=document.getElementById('mp4Vid'); v.muted=false; v.volume=1; v.play().catch(()=>{});
+    let v=document.getElementById('mp4Vid'); v.muted=false; v.volume=1; v.currentTime=seekSec; v.play().catch(()=>{});
   }
 }
+function showBlackScreen(){
+  currentVideo = "black";
+  document.getElementById('liveBox').innerHTML = '<div style="width:100%;height:100%;background:#000"></div>';
+}
+// NEW 2+3 - LINEUP LOOP: calculate where we are in loop from lineupStart
+function updateLineup(){
+  if(!lineupData || !lineupData.lineup || !lineupData.lineup.length || !lineupData.lineupStart) return;
+  let list = lineupData.lineup;
+  // each song = duration + 2 sec black
+  let total = 0;
+  list.forEach(s=>{ total += (parseInt(s.duration)||180) + 2; });
+  if(total<=0) return;
+  let elapsed = Math.floor((Date.now() - lineupData.lineupStart)/1000);
+  let pos = elapsed % total;
+  let acc = 0;
+  for(let i=0;i<list.length;i++){
+    let dur = parseInt(list[i].duration)||180;
+    if(pos >= acc && pos < acc+dur){
+      // JOIN IN MIDDLE - seek = pos - acc
+      loadVideo(list[i].link, pos-acc);
+      if(lineupData.nowPlaying) {} // keep admin now/next if set
+      return;
+    }
+    acc += dur;
+    if(pos >= acc && pos < acc+2){
+      showBlackScreen(); // 2 SEC BLACK BETWEEN SONGS
+      return;
+    }
+    acc += 2;
+  }
+}
+setInterval(updateLineup, 1000);
+
 document.addEventListener('touchstart', function(){
   let f=document.getElementById('ytFrame');
   if(f && f.src.includes('mute=1')) f.src = f.src.replace('mute=1','mute=0');
   let v=document.getElementById('mp4Vid');
   if(v){ v.muted=false; v.play().catch(()=>{}); }
 });
-
-// ROTATE = FULL SCREEN PLAYER ONLY
 function rotateVideo(){
   const box = document.getElementById('liveBox');
   const exitBtn = document.getElementById('exitRotateBtn');
@@ -127,14 +171,17 @@ function exitRotate(){
   exitBtn.classList.remove('show');
   rotateBtn.textContent = "Rotate Player";
 }
-
+// NEW 1 - POPUP INSTEAD OF ALERT
+function closeCommentPopup(){ document.getElementById('commentPopup').classList.remove('show'); }
 function sendComment(){
   const inp = document.getElementById('commentInput');
   const text = inp.value.trim();
-  if(!text){ alert("Please write a comment first"); return; }
+  if(!text){ document.getElementById('commentPopup').querySelector('b').textContent="Please write a comment first"; document.getElementById('commentPopup').querySelector('p').textContent=""; document.getElementById('commentPopup').classList.add('show'); return; }
   db.ref('comments').push({ text: text, time: Date.now() }).then(()=>{
     inp.value = "";
-    alert("Sent to Admin");
+    document.getElementById('commentPopup').querySelector('b').textContent="✅ Comment Sent";
+    document.getElementById('commentPopup').querySelector('p').textContent="Comment sent to Admin";
+    document.getElementById('commentPopup').classList.add('show');
   });
 }
 
@@ -145,7 +192,14 @@ db.ref('hitTV').on('value', (snap) => {
   if(d.nowPlaying) document.getElementById('nowText').textContent = d.nowPlaying;
   if(d.nextProg) document.getElementById('nextText').textContent = d.nextProg;
   if(d.viewers) document.getElementById('viewerCount').textContent = d.viewers;
-  if(d.videoLink) loadVideo(d.videoLink);
+  // NEW - if lineup exists, use lineup, else use old single videoLink
+  if(d.lineup && d.lineup.length && d.lineupStart){
+    lineupData = d;
+    updateLineup();
+  } else {
+    lineupData = null;
+    if(d.videoLink) loadVideo(d.videoLink, 0);
+  }
 });
 
 function showPage(name){
@@ -161,4 +215,4 @@ function showPage(name){
 }
 </script>
 </body>
-</html>
+                                                                                                                                                           </html>
