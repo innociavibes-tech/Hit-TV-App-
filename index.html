@@ -6,14 +6,19 @@
 <title>Hit TV by Inno</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px}
+body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px;transition:.2s}
+body.whiteMode{background:#f2f2f2;color:#111}
+body.whiteMode .card,body.whiteMode .commentBox,body.whiteMode .nowNext div,body.whiteMode .btnGrid button{ background:#fff!important;color:#111!important;border-color:#ddd!important}
+body.whiteMode .bottom{background:#fff;border-color:#ddd}
+body.blueMode{background:#000a2e;color:#fff}
+body.blueMode .card,body.blueMode .commentBox,body.blueMode .nowNext div,body.blueMode .btnGrid button{background:#0a1a5e!important;border-color:#1a3aff!important}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px}
 .logo{font-size:20px;font-weight:900}.logo span{color:#2b3cff}
 .settingsBtn{background:#111;color:#ddd;border:1px solid #333;padding:8px 16px;border-radius:20px}
 .adminRow{display:flex;justify-content:space-between;padding:12px}
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
 #playerWrap{position:relative;width:calc(100% - 24px);margin:0 12px}
-#liveBox{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;transition:all .3s}
+#liveBox{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
 #liveBox.rotated{position:fixed!important;left:50%!important;top:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999;border-radius:0;aspect-ratio:auto}
 #liveBox iframe{position:absolute;left:50%;top:50%;width:178%!important;height:178%!important;transform:translate(-50%,-50%)!important;border:0}
 #liveBox video{width:100%;height:100%;object-fit:cover}
@@ -29,7 +34,8 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .btnGrid button.coloured{background:#ff6a00}
 .commentBox{margin:12px;background:#111;border:1px solid #222;border-radius:12px;padding:14px}
 .commentBox h3{font-size:15px;margin-bottom:10px}
-.commentBox input{width:100%;background:#1e1e1e;color:#fff;border:0;padding:14px;border-radius:10px}
+.commentBox input,.commentBox textarea, .artistForm input{width:100%;background:#1e1e1e;color:#fff;border:0;padding:14px;border-radius:10px;margin-bottom:10px}
+body.whiteMode .commentBox input,body.whiteMode .artistForm input{background:#eee;color:#111}
 .commentBox button{width:100%;background:#007bff;color:#fff;border:0;padding:13px;border-radius:10px;margin-top:10px;font-weight:900}
 .note{padding:0 12px 10px;color:#888;font-size:12px}
 .page{display:none}.page.active{display:block}
@@ -39,135 +45,88 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
 .bottom button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#commentPopup{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.7);z-index:20000;align-items:center;justify-content:center}
-#commentPopup.show{display:flex}
-#commentPopup .popBox{background:#111;border:1px solid #333;border-radius:16px;padding:24px 20px;width:calc(100% - 48px);max-width:320px;text-align:center}
-#commentPopup .popBox b{font-size:17px}
-#commentPopup .popBox p{color:#aaa;font-size:13px;margin:8px 0 16px}
-#commentPopup .popBox button{background:#007bff;color:#fff;border:0;padding:12px;width:100%;border-radius:10px;font-weight:900}
+#commentPopup,#settingsPopup{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.7);z-index:20000;align-items:center;justify-content:center}
+#commentPopup.show,#settingsPopup.show{display:flex}
+.popBox{background:#111;border:1px solid #333;border-radius:16px;padding:24px 20px;width:calc(100% - 48px);max-width:340px;text-align:center;max-height:85vh;overflow:auto}
+.popBox b{font-size:17px}.popBox p{color:#aaa;font-size:13px;margin:8px 0 16px}
+.popBox button{background:#007bff;color:#fff;border:0;padding:12px;width:100%;border-radius:10px;font-weight:900;margin-bottom:8px}
+.popBox button.ghost{background:#222}
+.audioRow{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.audioRow button{width:auto!important;padding:10px 14px!important;font-size:12px}
 </style>
 </head>
-<body>
+<body class="blueMode">
 <div id="page-home" class="page active">
-  <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn">Settings</button></div>
+  <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn" onclick="openSettings()">Settings</button></div>
   <div class="adminRow"><b>LIVE 24/7</b><span class="livePill">LIVE &bull; <span id="viewerCount">24</span></span></div>
   <div id="playerWrap"><div id="liveBox"><div style="padding:60px 20px;text-align:center;color:#888;font-size:13px">Waiting for Admin to set Live Video...</div></div></div>
   <button id="exitRotateBtn" onclick="exitRotate()">← EXIT ROTATE / RETURN</button>
   <div class="ticker-blue"><span id="blueTickerText">Welcome to Hit TV by Inno</span></div>
   <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowText">Hit TV - Live Show</b></div><div><small>NEXT</small><b id="nextText">Coming Up Next</b></div></div>
-  <div class="btnGrid"><button>Download Video</button><button>Download Audio</button><button>Picture in Picture</button><button class="coloured" id="rotateBtn" onclick="rotateVideo()">Rotate Player</button></div>
+  <div class="btnGrid"><button onclick="downloadCurrentVideo()">Download Video</button><button onclick="downloadCurrentAudio()">Download Audio</button><button onclick="doPip()">Picture in Picture</button><button class="coloured" id="rotateBtn" onclick="rotateVideo()">Rotate Player</button></div>
   <p class="note">You are watching Hit TV by Inno - Live</p>
   <div class="commentBox"><h3>Leave a Comment</h3><input id="commentInput" type="text" placeholder="Write your comment..."><button onclick="sendComment()">Send Comment</button><p style="font-size:11px;color:#888;margin-top:8px">Your comment is private - only Admin can see it.</p></div>
 </div>
-<div id="page-audio" class="page"><div class="top"><div class="logo">Audio <span>Streams</span></div></div><div class="section"><div class="card"><b>Audio 1 - Hit Music</b></div><div class="card"><b>Audio 2 - Gospel</b></div></div></div>
-<div id="page-artist" class="page"><div class="top"><div class="logo">Artist <span>Page</span></div></div><div class="section"><div class="card"><b>Artist 1 - Inno</b></div><div class="card"><b>Artist 2 - New Star</b></div></div></div>
+<div id="page-audio" class="page">
+  <div class="top"><div class="logo">Audio <span>Streams</span></div></div>
+  <div class="section"><p style="color:#888;font-size:12px;margin-bottom:10px">Audios uploaded by Admin. Tap Download to save to your phone.</p><div id="audioList"><div class="card">No audios yet</div></div></div>
+</div>
+<div id="page-artist" class="page">
+  <div class="top"><div class="logo">Artist <span>Console</span></div></div>
+  <div class="section"><div class="card artistForm"><h3>🎤 Submit Your Song</h3><p style="color:#888;font-size:12px;margin:6px 0 12px">Fill all details, submit to Admin. Your details will clear after submit.</p>
+  <input id="artistName" placeholder="Artist name - e.g. Inno">
+  <input id="artistSongLink" placeholder="Song YouTube link / MP4 link">
+  <input id="artistWhats" placeholder="WhatsApp number - e.g. +256...">
+  <button style="width:100%;background:#ff6a00;color:#fff;border:0;padding:14px;border-radius:10px;font-weight:900" onclick="submitArtist()">Submit To Admin</button>
+  <p style="font-size:11px;color:#888;margin-top:8px">Admin will see your submission in Admin &gt; Others.</p></div></div>
+</div>
 <div class="bottom">
   <button id="tab-home" class="active" onclick="showPage('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg><span>Home</span></button>
   <button id="tab-audio" onclick="showPage('audio')"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Audio</span></button>
   <button id="tab-artist" onclick="showPage('artist')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>Artist</span></button>
 </div>
 <div id="commentPopup"><div class="popBox"><b>✅ Comment Sent</b><p>Comment sent to Admin</p><button onclick="closeCommentPopup()">OK</button></div></div>
+<div id="settingsPopup"><div class="popBox" style="text-align:left"><b>⚙️ Settings</b>
+  <p style="margin:12px 0 6px;color:#fff;font-weight:800">Theme</p>
+  <button onclick="setTheme('blue')">🔵 Dark Blue Theme</button>
+  <button class="ghost" onclick="setTheme('white')">⚪ White Mode Theme</button>
+  <button class="ghost" onclick="setTheme('black')">⚫ Black Theme</button>
+  <p style="margin:12px 0 6px;color:#fff;font-weight:800">Feedback</p>
+  <input id="feedbackInput" placeholder="Write feedback for Hit TV..." style="width:100%;background:#1e1e1e;color:#fff;border:0;padding:12px;border-radius:10px;margin-bottom:8px">
+  <button onclick="sendFeedback()">Send Feedback</button>
+  <p style="margin:12px 0 6px;color:#fff;font-weight:800">About Hit TV</p>
+  <p style="color:#aaa;text-align:left">Hit TV by Inno - Live 24/7 Music, Programs & Artists.<br><br><b style="color:#fff">Updates:</b><br>• v1.0 - Line-up Loop Forever<br>• v1.1 - Set Program Daily<br>• v1.2 - Audio Streams, Artist Console, Themes, Settings</p>
+  <button class="ghost" onclick="closeSettings()">Close</button></div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:49104b3522d02de64ce3e0"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
-let currentVideo=""; let lineupData=null; let lastHitTV=null; let currentSongIndex=-1; let isBlack=false; let currentProgramKey="";
+let currentVideo=""; let lineupData=null; let lastHitTV=null; let currentSongIndex=-1; let isBlack=false; let currentProgramKey=""; let currentPlayingLink="";
 function lineupToArray(l){ if(!l) return []; if(Array.isArray(l)) return l; return Object.keys(l).sort((a,b)=>a-b).map(k=>l[k]); }
 function getYouTubeId(url){ let m=url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); return m?m[1]:null; }
-function loadVideo(link,seekSec){
-  seekSec=seekSec||0; const box=document.getElementById('liveBox'); const ytId=getYouTubeId(link);
-  if(ytId){ box.innerHTML='<iframe id="ytFrame" src="https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=0&playsinline=1&start='+Math.floor(seekSec)+'&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>'; }
-  else if(link.includes('.mp4')){ box.innerHTML='<video id="mp4Vid" src="'+link+'" autoplay playsinline controls></video>'; let v=document.getElementById('mp4Vid'); v.muted=false; v.volume=1; v.currentTime=seekSec; v.play().catch(()=>{}); }
-}
-function showBlackScreen(){
-  if(isBlack) return; isBlack=true; currentSongIndex=-1; currentVideo="black";
-  document.getElementById('liveBox').innerHTML='<div style="width:100%;height:100%;background:#000"></div>';
-}
-// PROGRAM CHECK - DAILY, FORCES EVERYTHING
-function getActiveProgram(){
-  let progs = lineupToArray(lastHitTV ? lastHitTV.programs : null);
-  if(!progs.length) return null;
-  let now = new Date();
-  for(let i=0;i<progs.length;i++){
-    let p = progs[i]; if(!p.time) continue;
-    let parts = p.time.split(':'); let hh=parseInt(parts[0])||0; let mm=parseInt(parts[1])||0;
-    let start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0).getTime();
-    let dur = (parseInt(p.duration)||600)*1000;
-    let end = start + dur;
-    let nowMs = Date.now();
-    if(nowMs >= start && nowMs < end){
-      return {prog:p, index:i, seek: Math.floor((nowMs-start)/1000), start:start, end:end};
-    }
-    // 2 sec black after program finishes
-    if(nowMs >= end && nowMs < end+2000){
-      return {prog:null, isAfterBlack:true, end:end};
-    }
-  }
-  return null;
-}
-function updateLineup(){
-  if(!lineupData || !lineupData.lineup || !lineupData.lineup.length || !lineupData.lineupStart) return;
-  let list=lineupData.lineup; let total=0; list.forEach(s=>{ total+=(parseInt(s.duration)||180)+2; }); if(total<=0) return;
-  let elapsed=Math.floor((Date.now()-lineupData.lineupStart)/1000); let pos=elapsed%total; let acc=0;
-  for(let i=0;i<list.length;i++){
-    let dur=parseInt(list[i].duration)||180; let nextSong=list[(i+1)%list.length];
-    if(pos>=acc && pos<acc+dur){
-      if(currentSongIndex===i && !isBlack && currentVideo===list[i].link){ return; }
-      currentSongIndex=i; isBlack=false; currentVideo=list[i].link;
-      loadVideo(list[i].link, pos-acc);
-      document.getElementById('nowText').textContent=list[i].name||"Live Song";
-      document.getElementById('nextText').textContent=nextSong?(nextSong.name||"Next Song"):"Coming Up";
-      return;
-    }
-    acc+=dur;
-    if(pos>=acc && pos<acc+2){ showBlackScreen(); document.getElementById('nowText').textContent="Next Song Loading..."; return; }
-    acc+=2;
-  }
-}
-function decideWhatToPlay(){
-  if(!lastHitTV) return;
-  let d=lastHitTV;
-  // 1ST PRIORITY - PROGRAM - FORCES LINE-UP + SINGLE
-  let active = getActiveProgram();
-  if(active && active.isAfterBlack){
-    showBlackScreen(); document.getElementById('nowText').textContent="Program Finished - Back To Line-up..."; currentProgramKey=""; return;
-  }
-  if(active && active.prog){
-    let key = active.prog.name+"|"+active.prog.time+"|"+active.start;
-    if(currentProgramKey!==key || isBlack || currentVideo!==active.prog.link){
-      currentProgramKey=key; currentSongIndex=-1; isBlack=false; currentVideo=active.prog.link;
-      loadVideo(active.prog.link, active.seek);
-      document.getElementById('nowText').textContent="📅 "+active.prog.name;
-      document.getElementById('nextText').textContent="Back To Line-up After Program";
-    }
-    return; // Program is playing, do NOT play lineup or single
-  }
-  // If program just finished, reset so lineup reloads cleanly
-  if(currentProgramKey!==""){ currentProgramKey=""; currentSongIndex=-1; isBlack=false; currentVideo=""; }
-  let list=lineupToArray(d.lineup);
-  let mode=d.mode||(list.length && d.lineupStart?'lineup':'single');
-  if(mode==='single' && d.singleUntil && Date.now()>d.singleUntil && list.length){ mode='lineup'; if(!d.lineupStart){ lineupData={lineup:list,lineupStart:Date.now()}; updateLineup(); return; } }
-  if(mode==='lineup' && list.length){
-    let start=d.lineupStart||Date.now();
-    if(!lineupData || lineupData.lineupStart!==start){ lineupData={lineup:list,lineupStart:start}; currentSongIndex=-1; isBlack=false; } else { lineupData.lineup=list; }
-    updateLineup();
-  } else {
-    if(lineupData!==null){ lineupData=null; currentSongIndex=-1; isBlack=false; currentVideo=""; }
-    if(d.nowPlaying) document.getElementById('nowText').textContent=d.nowPlaying;
-    if(d.nextProg) document.getElementById('nextText').textContent=d.nextProg;
-    let seek=0; if(d.singleStart){ seek=Math.floor((Date.now()-d.singleStart)/1000); if(seek<0)seek=0; }
-    if(d.videoLink && currentVideo!==d.videoLink){ currentVideo=d.videoLink; loadVideo(d.videoLink,seek); }
-  }
-}
+function loadVideo(link,seekSec){ seekSec=seekSec||0; currentPlayingLink=link; const box=document.getElementById('liveBox'); const ytId=getYouTubeId(link); if(ytId){ box.innerHTML='<iframe id="ytFrame" src="https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=0&playsinline=1&start='+Math.floor(seekSec)+'&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>'; } else if(link.includes('.mp4')){ box.innerHTML='<video id="mp4Vid" src="'+link+'" autoplay playsinline controls></video>'; let v=document.getElementById('mp4Vid'); v.muted=false; v.volume=1; v.currentTime=seekSec; v.play().catch(()=>{}); } }
+function showBlackScreen(){ if(isBlack) return; isBlack=true; currentSongIndex=-1; currentVideo="black"; document.getElementById('liveBox').innerHTML='<div style="width:100%;height:100%;background:#000"></div>'; }
+function getActiveProgram(){ let progs=lineupToArray(lastHitTV?lastHitTV.programs:null); if(!progs.length) return null; let now=new Date(); for(let i=0;i<progs.length;i++){ let p=progs[i]; if(!p.time) continue; let parts=p.time.split(':'); let start=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(parts[0])||0,parseInt(parts[1])||0,0).getTime(); let dur=(parseInt(p.duration)||600)*1000; let end=start+dur; let nowMs=Date.now(); if(nowMs>=start && nowMs<end){ return {prog:p,seek:Math.floor((nowMs-start)/1000),start:start,end:end}; } if(nowMs>=end && nowMs<end+2000){ return {prog:null,isAfterBlack:true}; } } return null; }
+function updateLineup(){ if(!lineupData||!lineupData.lineup||!lineupData.lineup.length||!lineupData.lineupStart) return; let list=lineupData.lineup; let total=0; list.forEach(s=>{ total+=(parseInt(s.duration)||180)+2; }); if(total<=0) return; let elapsed=Math.floor((Date.now()-lineupData.lineupStart)/1000); let pos=elapsed%total; let acc=0; for(let i=0;i<list.length;i++){ let dur=parseInt(list[i].duration)||180; let nextSong=list[(i+1)%list.length]; if(pos>=acc&&pos<acc+dur){ if(currentSongIndex===i&&!isBlack&&currentVideo===list[i].link) return; currentSongIndex=i; isBlack=false; currentVideo=list[i].link; loadVideo(list[i].link,pos-acc); document.getElementById('nowText').textContent=list[i].name||"Live Song"; document.getElementById('nextText').textContent=nextSong?(nextSong.name||"Next Song"):"Coming Up"; return; } acc+=dur; if(pos>=acc&&pos<acc+2){ showBlackScreen(); document.getElementById('nowText').textContent="Next Song Loading..."; return; } acc+=2; } }
+function decideWhatToPlay(){ if(!lastHitTV) return; let d=lastHitTV; let active=getActiveProgram(); if(active&&active.isAfterBlack){ showBlackScreen(); document.getElementById('nowText').textContent="Program Finished - Back To Line-up..."; currentProgramKey=""; return; } if(active&&active.prog){ let key=active.prog.name+"|"+active.prog.time+"|"+active.start; if(currentProgramKey!==key||isBlack||currentVideo!==active.prog.link){ currentProgramKey=key; currentSongIndex=-1; isBlack=false; currentVideo=active.prog.link; loadVideo(active.prog.link,active.seek); document.getElementById('nowText').textContent="📅 "+active.prog.name; document.getElementById('nextText').textContent="Back To Line-up After Program"; } return; } if(currentProgramKey!==""){ currentProgramKey=""; currentSongIndex=-1; isBlack=false; currentVideo=""; } let list=lineupToArray(d.lineup); let mode=d.mode||(list.length&&d.lineupStart?'lineup':'single'); if(mode==='single'&&d.singleUntil&&Date.now()>d.singleUntil&&list.length){ mode='lineup'; if(!d.lineupStart){ lineupData={lineup:list,lineupStart:Date.now()}; updateLineup(); return; } } if(mode==='lineup'&&list.length){ let start=d.lineupStart||Date.now(); if(!lineupData||lineupData.lineupStart!==start){ lineupData={lineup:list,lineupStart:start}; currentSongIndex=-1; isBlack=false; } else lineupData.lineup=list; updateLineup(); } else { if(lineupData!==null){ lineupData=null; currentSongIndex=-1; isBlack=false; currentVideo=""; } if(d.nowPlaying) document.getElementById('nowText').textContent=d.nowPlaying; if(d.nextProg) document.getElementById('nextText').textContent=d.nextProg; let seek=0; if(d.singleStart){ seek=Math.floor((Date.now()-d.singleStart)/1000); if(seek<0)seek=0; } if(d.videoLink&&currentVideo!==d.videoLink){ currentVideo=d.videoLink; loadVideo(d.videoLink,seek); } } }
 setInterval(decideWhatToPlay,1000);
-document.addEventListener('touchstart', function(){ let f=document.getElementById('ytFrame'); if(f && f.src.includes('mute=1')) f.src=f.src.replace('mute=1','mute=0'); let v=document.getElementById('mp4Vid'); if(v){ v.muted=false; v.play().catch(()=>{}); } });
+// PLAYER BUTTONS - MP4 WORKS
+function downloadCurrentVideo(){ if(!currentPlayingLink){alert("No video playing");return;} if(getYouTubeId(currentPlayingLink)){ alert("This is YouTube - open YouTube to download. MP4 videos download directly."); window.open(currentPlayingLink,'_blank'); return; } let a=document.createElement('a'); a.href=currentPlayingLink; a.download='HitTV-Video.mp4'; a.target='_blank'; document.body.appendChild(a); a.click(); a.remove(); }
+function downloadCurrentAudio(){ if(!currentPlayingLink){alert("No video playing");return;} if(getYouTubeId(currentPlayingLink)){ alert("This is YouTube audio - open YouTube to download. For MP4 it will download."); window.open(currentPlayingLink,'_blank'); return; } let a=document.createElement('a'); a.href=currentPlayingLink; a.download='HitTV-Audio.mp3'; a.target='_blank'; document.body.appendChild(a); a.click(); a.remove(); }
+function doPip(){ let v=document.getElementById('mp4Vid'); if(v&&document.pictureInPictureEnabled){ v.requestPictureInPicture().catch(()=>alert("PiP not allowed on this device")); return; } alert("Picture in Picture works for MP4 video only. YouTube does not allow PiP here."); }
+// AUDIO STREAMS
+function renderAudios(){ let list=lineupToArray(lastHitTV?lastHitTV.audios:null); let el=document.getElementById('audioList'); if(!list.length){ el.innerHTML='<div class="card">No audios yet - Admin will upload soon</div>'; return; } let html=""; list.forEach(a=>{ html+='<div class="card"><div class="audioRow"><div><b>🎵 '+(a.name||'Audio')+'</b><br><small style="color:#888">'+(a.link||'')+'</small></div><div style="display:flex;gap:6px"><button style="background:#007bff;color:#fff;border:0;border-radius:8px" onclick="playAudio(\''+a.link+'\')">Play</button><a href="'+a.link+'" download style="background:#00a651;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:800">Download</a></div></div></div>'; }); el.innerHTML=html; }
+function playAudio(link){ showPage('home'); loadVideo(link,0); currentVideo=link; }
+// ARTIST CONSOLE
+function submitArtist(){ let name=document.getElementById('artistName').value.trim(); let link=document.getElementById('artistSongLink').value.trim(); let wa=document.getElementById('artistWhats').value.trim(); if(!name||!link||!wa){ alert("Fill all: Artist name, Song link, WhatsApp"); return; } db.ref('artistSubmissions').push({artist:name,link:link,whatsapp:wa,time:Date.now()}).then(()=>{ document.getElementById('artistName').value=""; document.getElementById('artistSongLink').value=""; document.getElementById('artistWhats').value=""; document.getElementById('commentPopup').querySelector('b').textContent="✅ Submitted!"; document.getElementById('commentPopup').querySelector('p').textContent="Your song sent to Admin. Fields cleared."; document.getElementById('commentPopup').classList.add('show'); }); }
+// SETTINGS
+function openSettings(){ document.getElementById('settingsPopup').classList.add('show'); }
+function closeSettings(){ document.getElementById('settingsPopup').classList.remove('show'); }
+function setTheme(t){ document.body.classList.remove('whiteMode','blueMode'); if(t==='white') document.body.classList.add('whiteMode'); if(t==='blue') document.body.classList.add('blueMode'); if(t==='black'){} localStorage.setItem('hitTVTheme',t); alert("Theme changed to "+t); }
+function sendFeedback(){ let f=document.getElementById('feedbackInput').value.trim(); if(!f){alert("Write feedback first");return;} db.ref('feedbacks').push({text:f,time:Date.now()}).then(()=>{ document.getElementById('feedbackInput').value=""; alert("✅ Feedback sent to Admin. Thank you!"); }); }
+document.addEventListener('touchstart', function(){ let f=document.getElementById('ytFrame'); if(f&&f.src.includes('mute=1')) f.src=f.src.replace('mute=1','mute=0'); let v=document.getElementById('mp4Vid'); if(v){ v.muted=false; v.play().catch(()=>{}); } });
 function rotateVideo(){ const box=document.getElementById('liveBox'); const exitBtn=document.getElementById('exitRotateBtn'); const rotateBtn=document.getElementById('rotateBtn'); box.classList.add('rotated'); exitBtn.classList.add('show'); rotateBtn.textContent="Rotated ✓"; }
 function exitRotate(){ const box=document.getElementById('liveBox'); const exitBtn=document.getElementById('exitRotateBtn'); const rotateBtn=document.getElementById('rotateBtn'); box.classList.remove('rotated'); exitBtn.classList.remove('show'); rotateBtn.textContent="Rotate Player"; }
 function closeCommentPopup(){ document.getElementById('commentPopup').classList.remove('show'); }
-function sendComment(){ const inp=document.getElementById('commentInput'); const text=inp.value.trim(); if(!text){ document.getElementById('commentPopup').querySelector('b').textContent="Please write a comment first"; document.getElementById('commentPopup').querySelector('p').textContent=""; document.getElementById('commentPopup').classList.add('show'); return; } db.ref('comments').push({text:text,time:Date.now()}).then(()=>{ inp.value=""; document.getElementById('commentPopup').querySelector('b').textContent="✅ Comment Sent"; document.getElementById('commentPopup').querySelector('p').textContent="Comment sent to Admin"; document.getElementById('commentPopup').classList.add('show'); }); }
-db.ref('hitTV').on('value',(snap)=>{ const d=snap.val(); if(!d) return; lastHitTV=d; if(d.ticker) document.getElementById('blueTickerText').textContent=d.ticker; if(d.viewers) document.getElementById('viewerCount').textContent=d.viewers; decideWhatToPlay(); });
-function showPage(name){ document.getElementById('page-home').classList.remove('active'); document.getElementById('page-audio').classList.remove('active'); document.getElementById('page-artist').classList.remove('active'); document.getElementById('tab-home').classList.remove('active'); document.getElementById('tab-audio').classList.remove('active'); document.getElementById('tab-artist').classList.remove('active'); document.getElementById('page-'+name).classList.add('active'); document.getElementById('tab-'+name).classList.add('active'); window.scrollTo(0,0); }
-</script>
-</body>
-</html>
+function sendComment(){ const inp=document.getElementById('commentInput'); const text=inp.value.trim(); if(!text){ document.getElementById('commentPopup').querySelector('b').textContent="Please write a comment first"; document.getElementById('commentPopup').querySelector('p').textContent=""; document.getElementById('commentPopup').classList.add('show'); return; } db.ref('comments').push({text:text,time:Date.now()}).then(()=>{ inp.value=""; document.getElementById('commentPopup').querySelector('b').textContent="✅ Comment Sent"; document.getElementById('commentPopup').querySelector('p').textContent="Comment sent to Admin"; docum
