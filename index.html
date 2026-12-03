@@ -2,67 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Hit TV by Inno</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hit TV - Admin</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:14px}
-.logo{font-size:20px;font-weight:900}.logo span{color:#2b3cff}
-.settingsBtn{background:#111;color:#ddd;border:1px solid #333;padding:8px 16px;border-radius:20px}
-.adminRow{display:flex;justify-content:space-between;padding:12px}
-.livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
-
-/* VIDEO - 4:3 - ZOOM TO FILL - NO BLACK BARS */
-#liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
-#liveBox iframe{position:absolute;left:50%;top:50%;width:178%!important;height:178%!important;transform:translate(-50%,-50%)!important;border:0;pointer-events:none}
-#liveBox video{width:100%;height:100%;object-fit:cover}
-#liveBox .waiting{padding:60px 20px;text-align:center;color:#888;font-size:13px}
-
-/* TICKER - MOVING RIGHT TO LEFT - SLOW */
-.ticker-blue{background:#1a5cff;padding:10px 12px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
-.ticker-blue span{display:inline-block;padding-left:100%;font-size:13px;font-weight:600;animation:hitMove 18s linear infinite}
-@keyframes hitMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-
-.nowNext{display:flex;gap:10px;padding:12px}
-.nowNext div{flex:1;background:#111;border:1px solid #222;border-radius:12px;padding:12px}
-.btnGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
-.btnGrid button{background:#1a1a1a;color:#fff;border:0;padding:13px;border-radius:12px;font-weight:700}
-.btnGrid button.coloured{background:#ff6a00}
-.page{display:none}.page.active{display:block}
-.section{padding:14px}
-.card{background:#111;border:1px solid #222;border-radius:12px;padding:14px;margin-bottom:10px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid #222;display:flex;z-index:100}
-.bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
-.bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
-.bottom button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+*{margin:0;padding:0;box-sizing:border-box}body{background:#0f0f0f;color:#fff;font-family:Arial;padding:16px}
+.top{display:flex;justify-content:space-between;padding:6px 0 16px;border-bottom:1px solid #222}.logo{font-size:22px;font-weight:900}.logo span{color:#ff6a00}
+.card{background:#1a1a1a;border:1px solid #222;border-radius:12px;padding:16px;margin-top:14px}
+label{font-size:12px;color:#aaa;display:block;margin:14px 0 4px}input{width:100%;background:#111;color:#fff;border:1px solid #333;padding:13px;border-radius:10px}
+.save{width:100%;background:#ff6a00;color:#fff;border:0;padding:15px;border-radius:10px;font-weight:900;margin-top:16px}
+.goLive{width:100%;background:#ff0000;color:#fff;border:0;padding:14px;border-radius:10px;font-weight:900;margin-top:10px}
+.comment{background:#111;border:1px solid #222;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.del{background:#ff0000;color:#fff;border:0;padding:8px 12px;border-radius:8px}
+.status{font-size:12px;color:#0f0;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
-
-<div id="page-home" class="page active">
-  <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn">Settings</button></div>
-  <div class="adminRow"><b>LIVE 24/7</b><span class="livePill">LIVE &bull; <span id="viewerCount">24</span></span></div>
-  <div id="liveBox"><div class="waiting">Waiting for Admin to set Live Video...</div></div>
-  <div class="ticker-blue"><span id="blueTickerText">Welcome to Hit TV by Inno</span></div>
-  <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowText">Hit TV - Live Show</b></div><div><small>NEXT</small><b id="nextText">Coming Up Next</b></div></div>
-  <div class="btnGrid"><button>Download Video</button><button>Download Audio</button><button>Picture in Picture</button><button class="coloured">Rotate</button></div>
+<div class="top"><div class="logo">Hit TV <span>ADMIN</span></div><span>Only You</span></div>
+<div class="card">
+<label>Live Video Link (YouTube / MP4)</label>
+<input id="videoLink" placeholder="Paste YouTube link here">
+<button class="goLive" onclick="saveAdmin()">GO LIVE - UPDATE VIDEO</button>
 </div>
-
-<div id="page-audio" class="page">
-  <div class="top"><div class="logo">Audio <span>Streams</span></div></div>
-  <div class="section"><div class="card"><b>Audio 1 - Hit Music</b></div><div class="card"><b>Audio 2 - Gospel</b></div></div>
+<div class="card">
+<label>Blue Ticker</label><input id="ticker" value="Welcome to Hit TV by Inno">
+<label>Now Playing</label><input id="nowPlaying" value="Hit TV - Live Show">
+<label>Next Programme</label><input id="nextProg" value="Coming Up Next">
+<label>Viewers</label><input id="viewers" type="number" value="24">
+<button class="save" onclick="saveAdmin()">SAVE ALL TO FIREBASE</button>
+<p class="status" id="statusText"></p>
 </div>
-
-<div id="page-artist" class="page">
-  <div class="top"><div class="logo">Artist <span>Page</span></div></div>
-  <div class="section"><div class="card"><b>Artist 1 - Inno</b></div><div class="card"><b>Artist 2 - New Star</b></div></div>
-</div>
-
-<div class="bottom">
-  <button id="tab-home" class="active" onclick="showPage('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg><span>Home</span></button>
-  <button id="tab-audio" onclick="showPage('audio')"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Audio</span></button>
-  <button id="tab-artist" onclick="showPage('artist')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>Artist</span></button>
+<div class="card">
+<h3>Private Comments - Only You See This</h3>
+<div id="commentList"><p style="font-size:12px;color:#888;margin-top:10px">No comments yet...</p></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -71,46 +42,38 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:49104b3522d02de64ce3e0"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 
-let currentVideo = "";
-function getYouTubeId(url){
-  let m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  return m ? m[1] : null;
-}
-function loadVideo(link){
-  if(!link || link === currentVideo) return;
-  currentVideo = link;
-  const box = document.getElementById('liveBox');
-  const ytId = getYouTubeId(link);
-  if(ytId){
-    box.innerHTML = '<iframe src="https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
-  } else if(link.includes('.mp4')){
-    box.innerHTML = '<video src="'+link+'" autoplay muted playsinline controls></video>';
-  } else {
-    box.innerHTML = '<iframe src="'+link+'" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
-  }
-}
-
-db.ref('hitTV').on('value', (snap) => {
-  const d = snap.val();
-  if(!d) return;
-  if(d.ticker) document.getElementById('blueTickerText').textContent = d.ticker;
-  if(d.nowPlaying) document.getElementById('nowText').textContent = d.nowPlaying;
-  if(d.nextProg) document.getElementById('nextText').textContent = d.nextProg;
-  if(d.viewers) document.getElementById('viewerCount').textContent = d.viewers;
-  if(d.videoLink) loadVideo(d.videoLink);
+db.ref('hitTV').once('value').then(snap=>{
+  const d=snap.val(); if(!d) return;
+  if(d.videoLink) document.getElementById('videoLink').value=d.videoLink;
+  if(d.ticker) document.getElementById('ticker').value=d.ticker;
+  if(d.nowPlaying) document.getElementById('nowPlaying').value=d.nowPlaying;
+  if(d.nextProg) document.getElementById('nextProg').value=d.nextProg;
+  if(d.viewers) document.getElementById('viewers').value=d.viewers;
 });
-
-function showPage(name){
-  document.getElementById('page-home').classList.remove('active');
-  document.getElementById('page-audio').classList.remove('active');
-  document.getElementById('page-artist').classList.remove('active');
-  document.getElementById('tab-home').classList.remove('active');
-  document.getElementById('tab-audio').classList.remove('active');
-  document.getElementById('tab-artist').classList.remove('active');
-  document.getElementById('page-'+name).classList.add('active');
-  document.getElementById('tab-'+name).classList.add('active');
-  window.scrollTo(0,0);
+function saveAdmin(){
+  db.ref('hitTV').set({
+    videoLink: document.getElementById('videoLink').value,
+    ticker: document.getElementById('ticker').value,
+    nowPlaying: document.getElementById('nowPlaying').value,
+    nextProg: document.getElementById('nextProg').value,
+    viewers: document.getElementById('viewers').value
+  }).then(()=>{ document.getElementById('statusText').textContent = "Saved! Viewer phone will update now."; });
 }
+// SHOW COMMENTS IN ADMIN ONLY
+db.ref('comments').on('value', snap=>{
+  const list=document.getElementById('commentList');
+  const data=snap.val();
+  if(!data){ list.innerHTML='<p style="font-size:12px;color:#888;margin-top:10px">No comments yet...</p>'; return; }
+  list.innerHTML="";
+  Object.keys(data).reverse().forEach(key=>{
+    const c=data[key];
+    const div=document.createElement('div');
+    div.className='comment';
+    div.innerHTML='<div><b>'+c.text+'</b></div><button class="del" onclick="deleteComment(\''+key+'\')">Delete</button>';
+    list.appendChild(div);
+  });
+});
+function deleteComment(key){ db.ref('comments/'+key).remove(); }
 </script>
 </body>
 </html>
