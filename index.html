@@ -39,7 +39,6 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .bottom button{flex:1;background:none;color:#888;border:0;padding:10px 4px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
 .bottom button.active{color:#ff6a00;border-top:3px solid #ff6a00}
 .bottom button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* NEW 1 - COMMENT POPUP ONLY */
 #commentPopup{display:none;position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.7);z-index:20000;align-items:center;justify-content:center}
 #commentPopup.show{display:flex}
 #commentPopup .popBox{background:#111;border:1px solid #333;border-radius:16px;padding:24px 20px;width:calc(100% - 48px);max-width:320px;text-align:center}
@@ -85,7 +84,6 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
   <button id="tab-artist" onclick="showPage('artist')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span>Artist</span></button>
 </div>
 
-<!-- NEW 1 - COMMENT POPUP -->
 <div id="commentPopup"><div class="popBox"><b>✅ Comment Sent</b><p>Comment sent to Admin</p><button onclick="closeCommentPopup()">OK</button></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -95,13 +93,13 @@ const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomai
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 
 let currentVideo = "";
-let currentSeek = 0;
 let lineupData = null;
+let lastHitTV = null;
+function lineupToArray(l){ if(!l) return []; if(Array.isArray(l)) return l; return Object.keys(l).sort((a,b)=>a-b).map(k=>l[k]); }
 function getYouTubeId(url){
   let m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return m ? m[1] : null;
 }
-// NEW 2+3 - LOAD WITH SEEK = JOIN IN MIDDLE
 function loadVideo(link, seekSec){
   seekSec = seekSec || 0;
   let key = link + "|" + Math.floor(seekSec/5);
@@ -117,14 +115,13 @@ function loadVideo(link, seekSec){
   }
 }
 function showBlackScreen(){
+  if(currentVideo==="black") return;
   currentVideo = "black";
   document.getElementById('liveBox').innerHTML = '<div style="width:100%;height:100%;background:#000"></div>';
 }
-// NEW 2+3 - LINEUP LOOP: calculate where we are in loop from lineupStart
 function updateLineup(){
   if(!lineupData || !lineupData.lineup || !lineupData.lineup.length || !lineupData.lineupStart) return;
   let list = lineupData.lineup;
-  // each song = duration + 2 sec black
   let total = 0;
   list.forEach(s=>{ total += (parseInt(s.duration)||180) + 2; });
   if(total<=0) return;
@@ -133,21 +130,51 @@ function updateLineup(){
   let acc = 0;
   for(let i=0;i<list.length;i++){
     let dur = parseInt(list[i].duration)||180;
+    let nextSong = list[(i+1)%list.length];
     if(pos >= acc && pos < acc+dur){
-      // JOIN IN MIDDLE - seek = pos - acc
       loadVideo(list[i].link, pos-acc);
-      if(lineupData.nowPlaying) {} // keep admin now/next if set
+      document.getElementById('nowText').textContent = list[i].name || "Live Song";
+      document.getElementById('nextText').textContent = nextSong ? (nextSong.name || "Next Song") : "Coming Up";
       return;
     }
     acc += dur;
     if(pos >= acc && pos < acc+2){
-      showBlackScreen(); // 2 SEC BLACK BETWEEN SONGS
+      showBlackScreen();
+      document.getElementById('nowText').textContent = "Next Song Loading...";
       return;
     }
     acc += 2;
   }
 }
-setInterval(updateLineup, 1000);
+// DECIDE WHAT TO PLAY - MODE FIRST, THEN AUTO-RETURN
+function decideWhatToPlay(){
+  if(!lastHitTV) return;
+  let d = lastHitTV;
+  let list = lineupToArray(d.lineup);
+  let mode = d.mode || (list.length && d.lineupStart ? 'lineup' : 'single');
+  // AUTO RETURN: Single finished? -> Go back to Line-up
+  if(mode==='single' && d.singleUntil && Date.now() > d.singleUntil && list.length){
+    // Single time finished, treat as lineup. Admin will also switch mode on next load.
+    mode = 'lineup';
+    // If lineupStart was cleared when going single, start lineup now from beginning
+    if(!d.lineupStart){ lineupData = { lineup:list, lineupStart: Date.now() }; updateLineup(); return; }
+  }
+  if(mode==='lineup' && list.length){
+    // If lineupStart missing (came back from single), start it now
+    let start = d.lineupStart || Date.now();
+    lineupData = { lineup:list, lineupStart:start };
+    updateLineup();
+  } else {
+    lineupData = null;
+    if(d.nowPlaying) document.getElementById('nowText').textContent = d.nowPlaying;
+    if(d.nextProg) document.getElementById('nextText').textContent = d.nextProg;
+    // JOIN IN MIDDLE for single too - if singleStart exists, seek there
+    let seek = 0;
+    if(d.singleStart){ seek = Math.floor((Date.now() - d.singleStart)/1000); if(seek<0) seek=0; }
+    if(d.videoLink) loadVideo(d.videoLink, seek);
+  }
+}
+setInterval(decideWhatToPlay, 1000);
 
 document.addEventListener('touchstart', function(){
   let f=document.getElementById('ytFrame');
@@ -171,7 +198,6 @@ function exitRotate(){
   exitBtn.classList.remove('show');
   rotateBtn.textContent = "Rotate Player";
 }
-// NEW 1 - POPUP INSTEAD OF ALERT
 function closeCommentPopup(){ document.getElementById('commentPopup').classList.remove('show'); }
 function sendComment(){
   const inp = document.getElementById('commentInput');
@@ -188,18 +214,10 @@ function sendComment(){
 db.ref('hitTV').on('value', (snap) => {
   const d = snap.val();
   if(!d) return;
+  lastHitTV = d;
   if(d.ticker) document.getElementById('blueTickerText').textContent = d.ticker;
-  if(d.nowPlaying) document.getElementById('nowText').textContent = d.nowPlaying;
-  if(d.nextProg) document.getElementById('nextText').textContent = d.nextProg;
   if(d.viewers) document.getElementById('viewerCount').textContent = d.viewers;
-  // NEW - if lineup exists, use lineup, else use old single videoLink
-  if(d.lineup && d.lineup.length && d.lineupStart){
-    lineupData = d;
-    updateLineup();
-  } else {
-    lineupData = null;
-    if(d.videoLink) loadVideo(d.videoLink, 0);
-  }
+  decideWhatToPlay();
 });
 
 function showPage(name){
@@ -215,4 +233,4 @@ function showPage(name){
 }
 </script>
 </body>
-                                                                                                                                                           </html>
+  </html>
