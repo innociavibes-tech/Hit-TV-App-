@@ -12,17 +12,15 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .settingsBtn{background:#111;color:#ddd;border:1px solid #333;padding:8px 16px;border-radius:20px}
 .adminRow{display:flex;justify-content:space-between;padding:12px}
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
-
-/* PLAYER WRAP - holds space so page does not jump */
-#playerWrap{position:relative;width:calc(100% - 24px);margin:0 12px;transition:height .3s}
-#liveBox{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;transition:transform .35s}
-/* ROTATE ONLY THE PLAYER */
-#liveBox.rotated{transform:rotate(90deg);transform-origin:center center}
+#playerWrap{position:relative;width:calc(100% - 24px);margin:0 12px}
+#liveBox{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden;transition:all .3s}
+/* ROTATED = FULL SCREEN - FILLS WHOLE PHONE - NO BLACK BARS */
+#liveBox.rotated{position:fixed!important;left:50%!important;top:50%!important;width:100vh!important;height:100vw!important;transform:translate(-50%,-50%) rotate(90deg)!important;z-index:9999;border-radius:0;aspect-ratio:auto}
 #liveBox iframe{position:absolute;left:50%;top:50%;width:178%!important;height:178%!important;transform:translate(-50%,-50%)!important;border:0}
 #liveBox video{width:100%;height:100%;object-fit:cover}
 #exitRotateBtn{display:none;background:#ff0000;color:#fff;border:0;padding:12px;border-radius:10px;width:calc(100% - 24px);margin:10px 12px 0;font-weight:900}
-#exitRotateBtn.show{display:block}
-
+/* Exit button must stay on top when fullscreen */
+#exitRotateBtn.show{display:block;position:fixed;top:10px;left:12px;right:12px;width:auto;z-index:10000}
 .ticker-blue{background:#1a5cff;padding:10px 12px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
 .ticker-blue span{display:inline-block;padding-left:100%;font-size:13px;font-weight:600;animation:hitMove 18s linear infinite}
 @keyframes hitMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
@@ -50,13 +48,10 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 <div id="page-home" class="page active">
   <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn">Settings</button></div>
   <div class="adminRow"><b>LIVE 24/7</b><span class="livePill">LIVE &bull; <span id="viewerCount">24</span></span></div>
-
-  <!-- ONLY THIS PLAYER ROTATES -->
   <div id="playerWrap">
     <div id="liveBox"><div style="padding:60px 20px;text-align:center;color:#888;font-size:13px">Waiting for Admin to set Live Video...</div></div>
   </div>
   <button id="exitRotateBtn" onclick="exitRotate()">← EXIT ROTATE / RETURN</button>
-
   <div class="ticker-blue"><span id="blueTickerText">Welcome to Hit TV by Inno</span></div>
   <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowText">Hit TV - Live Show</b></div><div><small>NEXT</small><b id="nextText">Coming Up Next</b></div></div>
   <div class="btnGrid"><button>Download Video</button><button>Download Audio</button><button>Picture in Picture</button><button class="coloured" id="rotateBtn" onclick="rotateVideo()">Rotate Player</button></div>
@@ -115,41 +110,20 @@ document.addEventListener('touchstart', function(){
   if(v){ v.muted=false; v.play().catch(()=>{}); }
 });
 
-// ROTATE ONLY THE PLAYER - NOTHING ELSE ROTATES
+// ROTATE = FULL SCREEN PLAYER ONLY
 function rotateVideo(){
   const box = document.getElementById('liveBox');
-  const wrap = document.getElementById('playerWrap');
   const exitBtn = document.getElementById('exitRotateBtn');
   const rotateBtn = document.getElementById('rotateBtn');
-  // Make wrap taller so rotated player has space, without moving other words
-  const w = box.offsetWidth;
-  const h = box.offsetHeight;
-  wrap.style.height = w + 'px';
-  box.style.width = h + 'px';
-  box.style.height = w + 'px';
-  box.style.position = 'absolute';
-  box.style.left = '50%';
-  box.style.top = '50%';
-  box.style.marginLeft = (-h/2) + 'px';
-  box.style.marginTop = (-w/2) + 'px';
   box.classList.add('rotated');
   exitBtn.classList.add('show');
   rotateBtn.textContent = "Rotated ✓";
 }
 function exitRotate(){
   const box = document.getElementById('liveBox');
-  const wrap = document.getElementById('playerWrap');
   const exitBtn = document.getElementById('exitRotateBtn');
   const rotateBtn = document.getElementById('rotateBtn');
   box.classList.remove('rotated');
-  wrap.style.height = '';
-  box.style.width = '';
-  box.style.height = '';
-  box.style.position = '';
-  box.style.left = '';
-  box.style.top = '';
-  box.style.marginLeft = '';
-  box.style.marginTop = '';
   exitBtn.classList.remove('show');
   rotateBtn.textContent = "Rotate Player";
 }
