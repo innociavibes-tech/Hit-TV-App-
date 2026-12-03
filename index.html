@@ -95,16 +95,17 @@ firebase.initializeApp(firebaseConfig);const db=firebase.database();
 let currentVideo = "";
 let lineupData = null;
 let lastHitTV = null;
+let currentSongIndex = -1;
+let isBlack = false;
+
 function lineupToArray(l){ if(!l) return []; if(Array.isArray(l)) return l; return Object.keys(l).sort((a,b)=>a-b).map(k=>l[k]); }
 function getYouTubeId(url){
   let m = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return m ? m[1] : null;
 }
+// FIXED: loadVideo does NOT check seek every time, it loads once
 function loadVideo(link, seekSec){
   seekSec = seekSec || 0;
-  let key = link + "|" + Math.floor(seekSec/5);
-  if(key === currentVideo) return;
-  currentVideo = key;
   const box = document.getElementById('liveBox');
   const ytId = getYouTubeId(link);
   if(ytId){
@@ -115,7 +116,9 @@ function loadVideo(link, seekSec){
   }
 }
 function showBlackScreen(){
-  if(currentVideo==="black") return;
+  if(isBlack) return;
+  isBlack = true;
+  currentSongIndex = -1;
   currentVideo = "black";
   document.getElementById('liveBox').innerHTML = '<div style="width:100%;height:100%;background:#000"></div>';
 }
@@ -132,6 +135,12 @@ function updateLineup(){
     let dur = parseInt(list[i].duration)||180;
     let nextSong = list[(i+1)%list.length];
     if(pos >= acc && pos < acc+dur){
+      if(currentSongIndex === i && !isBlack && currentVideo === list[i].link){
+        return; // SAME SONG ALREADY PLAYING - DO NOT RELOAD
+      }
+      currentSongIndex = i;
+      isBlack = false;
+      currentVideo = list[i].link;
       loadVideo(list[i].link, pos-acc);
       document.getElementById('nowText').textContent = list[i].name || "Live Song";
       document.getElementById('nextText').textContent = nextSong ? (nextSong.name || "Next Song") : "Coming Up";
@@ -146,32 +155,34 @@ function updateLineup(){
     acc += 2;
   }
 }
-// DECIDE WHAT TO PLAY - MODE FIRST, THEN AUTO-RETURN
 function decideWhatToPlay(){
   if(!lastHitTV) return;
   let d = lastHitTV;
   let list = lineupToArray(d.lineup);
   let mode = d.mode || (list.length && d.lineupStart ? 'lineup' : 'single');
-  // AUTO RETURN: Single finished? -> Go back to Line-up
   if(mode==='single' && d.singleUntil && Date.now() > d.singleUntil && list.length){
-    // Single time finished, treat as lineup. Admin will also switch mode on next load.
     mode = 'lineup';
-    // If lineupStart was cleared when going single, start lineup now from beginning
     if(!d.lineupStart){ lineupData = { lineup:list, lineupStart: Date.now() }; updateLineup(); return; }
   }
   if(mode==='lineup' && list.length){
-    // If lineupStart missing (came back from single), start it now
     let start = d.lineupStart || Date.now();
-    lineupData = { lineup:list, lineupStart:start };
+    if(!lineupData || lineupData.lineupStart !== start){
+      lineupData = { lineup:list, lineupStart:start };
+      currentSongIndex = -1; isBlack = false;
+    } else {
+      lineupData.lineup = list;
+    }
     updateLineup();
   } else {
-    lineupData = null;
+    if(lineupData !== null){ lineupData = null; currentSongIndex = -1; isBlack = false; currentVideo = ""; }
     if(d.nowPlaying) document.getElementById('nowText').textContent = d.nowPlaying;
     if(d.nextProg) document.getElementById('nextText').textContent = d.nextProg;
-    // JOIN IN MIDDLE for single too - if singleStart exists, seek there
     let seek = 0;
     if(d.singleStart){ seek = Math.floor((Date.now() - d.singleStart)/1000); if(seek<0) seek=0; }
-    if(d.videoLink) loadVideo(d.videoLink, seek);
+    if(d.videoLink && currentVideo !== d.videoLink){
+      currentVideo = d.videoLink;
+      loadVideo(d.videoLink, seek);
+    }
   }
 }
 setInterval(decideWhatToPlay, 1000);
@@ -210,7 +221,6 @@ function sendComment(){
     document.getElementById('commentPopup').classList.add('show');
   });
 }
-
 db.ref('hitTV').on('value', (snap) => {
   const d = snap.val();
   if(!d) return;
@@ -219,7 +229,6 @@ db.ref('hitTV').on('value', (snap) => {
   if(d.viewers) document.getElementById('viewerCount').textContent = d.viewers;
   decideWhatToPlay();
 });
-
 function showPage(name){
   document.getElementById('page-home').classList.remove('active');
   document.getElementById('page-audio').classList.remove('active');
@@ -233,4 +242,4 @@ function showPage(name){
 }
 </script>
 </body>
-  </html>
+</html>
