@@ -130,3 +130,43 @@ function rotateVideo(){ const box=document.getElementById('liveBox'); const exit
 function exitRotate(){ const box=document.getElementById('liveBox'); const exitBtn=document.getElementById('exitRotateBtn'); const rotateBtn=document.getElementById('rotateBtn'); box.classList.remove('rotated'); exitBtn.classList.remove('show'); rotateBtn.textContent="Rotate Player"; }
 function closeCommentPopup(){ document.getElementById('commentPopup').classList.remove('show'); }
 function sendComment(){ const inp=document.getElementById('commentInput'); const text=inp.value.trim(); if(!text){ document.getElementById('commentPopup').querySelector('b').textContent="Please write a comment first"; document.getElementById('commentPopup').querySelector('p').textContent=""; document.getElementById('commentPopup').classList.add('show'); return; } db.ref('comments').push({text:text,time:Date.now()}).then(()=>{ inp.value=""; document.getElementById('commentPopup').querySelector('b').textContent="✅ Comment Sent"; document.getElementById('commentPopup').querySelector('p').textContent="Comment sent to Admin"; docum
+function sendComment(){
+  const inp=document.getElementById('commentInput');
+  const text=inp.value.trim();
+  if(!text){
+    document.getElementById('commentPopup').querySelector('b').textContent="Please write a comment first";
+    document.getElementById('commentPopup').querySelector('p').textContent="";
+    document.getElementById('commentPopup').classList.add('show');
+    return;
+  }
+  db.ref('comments').push({text:text,time:Date.now()}).then(()=>{
+    inp.value="";
+    document.getElementById('commentPopup').querySelector('b').textContent="✅ Comment Sent";
+    document.getElementById('commentPopup').querySelector('p').textContent="Comment sent to Admin";
+    document.getElementById('commentPopup').classList.add('show');
+  });
+}
+db.ref('hitTV').on('value',(snap)=>{
+  const d=snap.val(); if(!d) return;
+  lastHitTV=d;
+  if(d.ticker) document.getElementById('blueTickerText').textContent=d.ticker;
+  if(d.viewers) document.getElementById('viewerCount').textContent=d.viewers;
+  renderAudios();
+  decideWhatToPlay();
+});
+function showPage(name){
+  document.getElementById('page-home').classList.remove('active');
+  document.getElementById('page-audio').classList.remove('active');
+  document.getElementById('page-artist').classList.remove('active');
+  document.getElementById('tab-home').classList.remove('active');
+  document.getElementById('tab-audio').classList.remove('active');
+  document.getElementById('tab-artist').classList.remove('active');
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+let savedTheme=localStorage.getItem('hitTVTheme');
+if(savedTheme) setTheme(savedTheme);
+</script>
+</body>
+</html>
