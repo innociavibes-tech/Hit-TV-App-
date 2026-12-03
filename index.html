@@ -12,9 +12,18 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 .settingsBtn{background:#111;color:#ddd;border:1px solid #333;padding:8px 16px;border-radius:20px}
 .adminRow{display:flex;justify-content:space-between;padding:12px}
 .livePill{background:#111;border:1px solid #333;padding:7px 10px;border-radius:20px;font-size:11px;font-weight:800}
-#liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;aspect-ratio:4/3;background:#111;border-radius:12px;overflow:hidden}
-#liveBox iframe,#liveBox video{width:100%;height:100%;border:0;object-fit:cover}
-.ticker-blue{background:#1a5cff;padding:10px 12px;font-size:13px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
+
+/* VIDEO - 4:3 - ZOOM TO FILL - NO BLACK BARS */
+#liveBox{position:relative;width:calc(100% - 24px);margin:0 12px;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
+#liveBox iframe{position:absolute;left:50%;top:50%;width:178%!important;height:178%!important;transform:translate(-50%,-50%)!important;border:0;pointer-events:none}
+#liveBox video{width:100%;height:100%;object-fit:cover}
+#liveBox .waiting{padding:60px 20px;text-align:center;color:#888;font-size:13px}
+
+/* TICKER - MOVING RIGHT TO LEFT - SLOW */
+.ticker-blue{background:#1a5cff;padding:10px 12px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
+.ticker-blue span{display:inline-block;padding-left:100%;font-size:13px;font-weight:600;animation:hitMove 18s linear infinite}
+@keyframes hitMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+
 .nowNext{display:flex;gap:10px;padding:12px}
 .nowNext div{flex:1;background:#111;border:1px solid #222;border-radius:12px;padding:12px}
 .btnGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
@@ -34,7 +43,7 @@ body{background:#000;color:#fff;font-family:Arial,sans-serif;padding-bottom:78px
 <div id="page-home" class="page active">
   <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn">Settings</button></div>
   <div class="adminRow"><b>LIVE 24/7</b><span class="livePill">LIVE &bull; <span id="viewerCount">24</span></span></div>
-  <div id="liveBox"><div style="padding:60px 20px;text-align:center;color:#888;font-size:13px">Waiting for Admin to set Live Video...</div></div>
+  <div id="liveBox"><div class="waiting">Waiting for Admin to set Live Video...</div></div>
   <div class="ticker-blue"><span id="blueTickerText">Welcome to Hit TV by Inno</span></div>
   <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowText">Hit TV - Live Show</b></div><div><small>NEXT</small><b id="nextText">Coming Up Next</b></div></div>
   <div class="btnGrid"><button>Download Video</button><button>Download Audio</button><button>Picture in Picture</button><button class="coloured">Rotate</button></div>
@@ -104,4 +113,4 @@ function showPage(name){
 }
 </script>
 </body>
-                                                                                                                                                             </html>
+</html>
