@@ -30,11 +30,8 @@ body.whiteMode input{background:#eee!important;color:#111!important}
 .ticker-blue{background:#1a5cff;padding:10px 12px;margin:10px 0 0;white-space:nowrap;overflow:hidden}
 .ticker-blue span{display:inline-block;padding-left:100%;font-size:13px;font-weight:600;animation:hitMove 18s linear infinite}
 @keyframes hitMove{from{transform:translateX(0)}to{transform:translateX(-100%)}}
-/* NOW / NEXT - FIXED LIKE YOUR PICTURE - 2 BOXES, NO BROKEN WORDS */
 .nowNext{display:flex;gap:10px;padding:12px}
-.nowNext div{flex:1;background:#111;border:1px solid #222;border-radius:12px;padding:12px;min-width:0;overflow:hidden}
-.nowNext small{display:block;font-size:11px;color:#999;letter-spacing:1px;margin-bottom:6px;white-space:nowrap}
-.nowNext b{display:block;font-size:14px;line-height:1.35;word-break:break-word;overflow-wrap:anywhere}
+.nowNext div{flex:1;background:#111;border:1px solid #222;border-radius:12px;padding:12px}
 .btnGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
 .btnGrid button{background:#1a1a1a;color:#fff;border:0;padding:13px;border-radius:12px;font-weight:700}
 .btnGrid button.coloured{background:#ff6a00}
@@ -55,24 +52,13 @@ body.whiteMode input{background:#eee!important;color:#111!important}
 .popBox b{font-size:17px}.popBox p{color:#aaa;font-size:13px;margin:8px 0 16px}
 .popBox button{background:#007bff;color:#fff;border:0;padding:12px;width:100%;border-radius:10px;font-weight:900;margin-bottom:8px}
 .popBox button.ghost{background:#222}
-/* REGISTER - FIRST TIME ONLY - FULL SCREEN */
-#registerScreen{position:fixed;left:0;right:0;top:0;bottom:0;background:#000;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px}
-#registerScreen.hide{display:none!important}
-.regBox{width:100%;max-width:360px;text-align:center}
-.regLogo{font-size:34px;font-weight:900;margin-bottom:6px}.regLogo span{color:#2b3cff}
-.regBox h2{font-size:20px;margin:10px 0 6px}.regBox p{color:#aaa;font-size:13px;margin-bottom:18px}
-.regBox input{width:100%;background:#1e1e1e;color:#fff;border:1px solid #333;padding:16px;border-radius:12px;margin-bottom:12px;font-size:16px;text-align:center}
-.regBox button{width:100%;background:#ff6a00;color:#fff;border:0;padding:16px;border-radius:12px;font-weight:900;font-size:16px}
 </style>
 </head>
 <body>
-<!-- REGISTER SCREEN - SHOWS ONCE ONLY -->
-<div id="registerScreen"><div class="regBox"><div style="font-size:52px">📺</div><div class="regLogo">Hit TV <span>by Inno</span></div><h2>Welcome to Hit TV App</h2><p>Enter your name to start watching Live 24/7</p><input id="regName" placeholder="Enter your name" maxlength="20"><button onclick="doRegister()">▶ START WATCHING</button><p style="margin-top:14px;color:#666">You register once only. Next time app opens directly.</p></div></div>
-
 <div id="page-home" class="page active">
 <div class="top"><div class="logo">Hit TV <span>by Inno</span></div><button class="settingsBtn" onclick="openSettings()">Settings</button></div>
 <div class="adminRow"><b>LIVE 24/7</b><span class="livePill">LIVE &bull; <span id="viewerCount">24</span></span></div>
-<div id="playerWrap"><div id="liveBox"><div style="padding:60px 20px;text-align:center;color:#888;font-size:13px">Loading Hit TV... Please wait</div></div></div>
+<div id="playerWrap"><div id="liveBox"><div style="padding:60px 20px;text-align:center;color:#888;font-size:13px">Waiting for Admin to set Live Video...</div></div></div>
 <button id="exitRotateBtn" onclick="exitRotate()">← EXIT ROTATE / RETURN</button>
 <div class="ticker-blue"><span id="blueTickerText">Welcome to Hit TV by Inno</span></div>
 <div class="nowNext"><div><small>NOW PLAYING</small><b id="nowText">Hit TV - Live Show</b></div><div><small>NEXT</small><b id="nextText">Coming Up Next</b></div></div>
@@ -105,13 +91,6 @@ body.whiteMode input{background:#eee!important;color:#111!important}
 const firebaseConfig={apiKey:"AIzaSyBT9bXCGb6WgriW1wodo6IeRKOUQ5jdCes",authDomain:"hit-tv-app-40fb9.firebaseapp.com",databaseURL:"https://hit-tv-app-40fb9-default-rtdb.firebaseio.com",projectId:"hit-tv-app-40fb9",storageBucket:"hit-tv-app-40fb9.firebasestorage.app",messagingSenderId:"740828744097",appId:"1:740828744097:web:49104b3522d02de64ce3e0"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database();
 let currentVideo="";let lineupData=null;let lastHitTV=null;let currentSongIndex=-1;let isBlack=false;let currentProgramKey="";let currentLink="";
-// REGISTER + ONLINE - FAST + WORKS ON 2G/3G/4G/5G - NO HEAVY LOAD
-let myViewerId=localStorage.getItem('hitViewerId')||('V-'+Math.floor(1000+Math.random()*9000));localStorage.setItem('hitViewerId',myViewerId);
-let myName=localStorage.getItem('hitTVName')||"";
-function sendPresence(){if(!myName)return;db.ref('viewersOnline/'+myViewerId).set({viewerId:myViewerId,name:myName,lastSeen:Date.now()});}
-function checkRegister(){if(myName){document.getElementById('registerScreen').classList.add('hide');sendPresence();setInterval(sendPresence,10000);}else{document.getElementById('registerScreen').classList.remove('hide');}}
-function doRegister(){let n=document.getElementById('regName').value.trim();if(!n){alert("Enter your name first");return;}myName=n;localStorage.setItem('hitTVName',n);document.getElementById('registerScreen').classList.add('hide');sendPresence();setInterval(sendPresence,10000);showPop("Welcome "+n,"You are now watching Hit TV Live");}
-checkRegister();
 function toArr(l){if(!l)return[];if(Array.isArray(l))return l;return Object.keys(l).sort((a,b)=>a-b).map(k=>l[k]);}
 function getYT(u){let m=u.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);return m?m[1]:null;}
 function loadVideo(link,seek){seek=seek||0;currentLink=link;let box=document.getElementById('liveBox');let yt=getYT(link);if(yt){box.innerHTML='<iframe id="ytFrame" src="https://www.youtube.com/embed/'+yt+'?autoplay=1&mute=0&playsinline=1&start='+Math.floor(seek)+'&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>';}else if(link.includes('.mp4')){box.innerHTML='<video id="mp4Vid" src="'+link+'" autoplay playsinline controls></video>';let v=document.getElementById('mp4Vid');v.muted=false;v.volume=1;v.currentTime=seek;v.play().catch(()=>{});}}
@@ -130,11 +109,11 @@ function submitArtist(){let n=document.getElementById('artistName').value.trim()
 function openSettings(){document.getElementById('settingsPopup').classList.add('show');}
 function closeSettings(){document.getElementById('settingsPopup').classList.remove('show');}
 function setTheme(t){document.body.classList.remove('blueMode','whiteMode');if(t==='blue')document.body.classList.add('blueMode');if(t==='white')document.body.classList.add('whiteMode');localStorage.setItem('hitTVTheme',t);}
-function sendFeedback(){let f=document.getElementById('feedbackInput').value.trim();if(!f){showPop("Write Feedback","Write something first");return;}db.ref('feedbacks').push({text:f,name:myName||"Viewer",time:Date.now()}).then(()=>{document.getElementById('feedbackInput').value="";showPop("✅ Feedback Sent","Thanks! Admin will see it.");});}
+function sendFeedback(){let f=document.getElementById('feedbackInput').value.trim();if(!f){showPop("Write Feedback","Write something first");return;}db.ref('feedbacks').push({text:f,time:Date.now()}).then(()=>{document.getElementById('feedbackInput').value="";showPop("✅ Feedback Sent","Thanks! Admin will see it.");});}
 function rotateVideo(){let b=document.getElementById('liveBox');b.classList.add('rotated');document.getElementById('exitRotateBtn').classList.add('show');document.getElementById('rotateBtn').textContent="Rotated ✓";}
 function exitRotate(){let b=document.getElementById('liveBox');b.classList.remove('rotated');document.getElementById('exitRotateBtn').classList.remove('show');document.getElementById('rotateBtn').textContent="Rotate Player";}
 function closeCommentPopup(){document.getElementById('commentPopup').classList.remove('show');}
-function sendComment(){let inp=document.getElementById('commentInput');let t=inp.value.trim();if(!t){showPop("Write Comment","Please write a comment first");return;}db.ref('comments').push({text:t,name:myName||"Viewer",time:Date.now()}).then(()=>{inp.value="";showPop("✅ Comment Sent","Comment sent to Admin");});}
+function sendComment(){let inp=document.getElementById('commentInput');let t=inp.value.trim();if(!t){showPop("Write Comment","Please write a comment first");return;}db.ref('comments').push({text:t,time:Date.now()}).then(()=>{inp.value="";showPop("✅ Comment Sent","Comment sent to Admin");});}
 document.addEventListener('touchstart',function(){let f=document.getElementById('ytFrame');if(f&&f.src.includes('mute=1'))f.src=f.src.replace('mute=1','mute=0');let v=document.getElementById('mp4Vid');if(v){v.muted=false;v.play().catch(()=>{});}});
 db.ref('hitTV').on('value',(snap)=>{let d=snap.val();if(!d)return;lastHitTV=d;if(d.ticker)document.getElementById('blueTickerText').textContent=d.ticker;if(d.viewers)document.getElementById('viewerCount').textContent=d.viewers;renderAudios();decide();});
 function showPage(name){document.getElementById('page-home').classList.remove('active');document.getElementById('page-audio').classList.remove('active');document.getElementById('page-artist').classList.remove('active');document.getElementById('tab-home').classList.remove('active');document.getElementById('tab-audio').classList.remove('active');document.getElementById('tab-artist').classList.remove('active');document.getElementById('page-'+name).classList.add('active');document.getElementById('tab-'+name).classList.add('active');window.scrollTo(0,0);}
