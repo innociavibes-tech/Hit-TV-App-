@@ -118,6 +118,127 @@ document.addEventListener('touchstart',function(){let f=document.getElementById(
 db.ref('hitTV').on('value',(snap)=>{let d=snap.val();if(!d)return;lastHitTV=d;if(d.ticker)document.getElementById('blueTickerText').textContent=d.ticker;if(d.viewers)document.getElementById('viewerCount').textContent=d.viewers;renderAudios();decide();});
 function showPage(name){document.getElementById('page-home').classList.remove('active');document.getElementById('page-audio').classList.remove('active');document.getElementById('page-artist').classList.remove('active');document.getElementById('tab-home').classList.remove('active');document.getElementById('tab-audio').classList.remove('active');document.getElementById('tab-artist').classList.remove('active');document.getElementById('page-'+name).classList.add('active');document.getElementById('tab-'+name).classList.add('active');window.scrollTo(0,0);}
 let saved=localStorage.getItem('hitTVTheme');if(saved)setTheme(saved);
+<!-- HIT TV LOADING SCREEN - FIXED - BUTTONS WILL WORK NOW -->
+
+<style>
+html, body{ background:#000 !important; margin:0; }
+</style>
+
+<div id="loader-screen">
+  <img src="logo.png" class="loader-logo">
+  <h2>HIT TV</h2>
+  <div class="loader-bar-bg">
+    <div id="loader-bar"></div>
+  </div>
+  <p id="loader-text">Connecting... Please wait</p>
+  <button id="retry-btn" style="display:none;" onclick="checkInternet()">Try Again</button>
+</div>
+
+<style>
+#loader-screen{
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background:#000000; z-index:99999;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  color:#fff; font-family: sans-serif;
+}
+.loader-logo{ 
+  width:110px; height:110px; 
+  border-radius:25px;
+  box-shadow: 0 0 30px #007BFF;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse{
+  0%{ transform: scale(1); }
+  50%{ transform: scale(1.08); }
+  100%{ transform: scale(1); }
+}
+#loader-screen h2{
+  letter-spacing: 5px; margin-top:15px; font-size:24px;
+}
+.loader-bar-bg{
+  width:70%; height:7px; background:#222;
+  border-radius:10px; margin-top:25px; overflow:hidden;
+}
+#loader-bar{
+  height:100%; width:0%; background:#007BFF;
+  transition: width 0.3s;
+}
+#loader-text{ font-size:13px; color:#999; margin-top:12px; text-align:center; padding:0 20px; }
+#retry-btn{
+  padding:10px 25px; background:#007BFF; color:#fff;
+  border:none; border-radius:20px; margin-top:15px; font-weight:bold;
+}
+</style>
+
+<script>
+let bar = document.getElementById("loader-bar");
+let text = document.getElementById("loader-text");
+let retry = document.getElementById("retry-btn");
+let loader = document.getElementById("loader-screen");
+let isLoading = false;
+let appLoaded = false; // NEW: once loaded, never block again
+
+function hideLoaderForever(){
+  appLoaded = true;
+  isLoading = false;
+  loader.style.display = "none";
+  loader.style.pointerEvents = "none"; // FIX: let clicks pass through
+  loader.style.visibility = "hidden";
+  // Remove it completely so it can NEVER block buttons
+  setTimeout(() => { loader.remove(); }, 300);
+}
+
+function checkInternet(){
+  if(isLoading || appLoaded) return; // FIX: don't run again after loaded
+  isLoading = true;
+  retry.style.display = "none";
+  text.innerText = "Connecting... Please wait";
+  bar.style.width = "20%";
+
+  let timeout = setTimeout(() => { showOffline(); }, 5000);
+
+  fetch("https://www.google.com/favicon.ico", {mode:"no-cors", cache:"no-store"})
+  .then(() => {
+    clearTimeout(timeout);
+    let progress = 20;
+    let load = setInterval(() => {
+      progress += 10;
+      bar.style.width = progress + "%";
+      if(progress >= 100){
+        clearInterval(load);
+        hideLoaderForever();
+      }
+    }, 100);
+  })
+  .catch(() => {
+    clearTimeout(timeout);
+    showOffline();
+  });
+}
+
+function showOffline(){
+  if(appLoaded) return; // FIX: don't show loader after app opened
+  isLoading = false;
+  text.innerText = "No Internet / Weak Connection... Waiting";
+  retry.style.display = "block";
+  bar.style.width = "20%";
+}
+
+checkInternet();
+
+// FIX: If data goes off AFTER app opened, DON'T show full black screen
+window.addEventListener("offline", () => {
+  if(appLoaded) return; // just ignore, let app keep working
+  loader.style.display = "flex";
+  text.innerText = "You are Offline. Turn on Data to continue.";
+  retry.style.display = "block";
+});
+
+window.addEventListener("online", () => {
+  if(appLoaded) return;
+  checkInternet();
+});
 
 </script>
 </body>
