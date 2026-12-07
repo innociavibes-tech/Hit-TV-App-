@@ -124,10 +124,9 @@ let saved=localStorage.getItem('hitTVTheme');if(saved)setTheme(saved);
 <style>
 html, body{ background:#000 !important; margin:0; }
 </style>
-<script>
 // Block Android white offline page
 window.addEventListener("error", function(e){ e.preventDefault(); return true; }, true);
-</script>
+
 
 <div id="loader-screen">
   <img src="logo.png" class="loader-logo">
